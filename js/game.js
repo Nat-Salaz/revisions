@@ -93,7 +93,7 @@ function toast(html, kind = '') {
 
 /* ---------- effets : confettis et feux d'artifice en pixels, tremblement, bannière ---------- */
 const calm = () => document.documentElement.classList.contains('calm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
-const PAL = ['#ca7ca7', '#67b4c1', '#c2ae6b', '#6ebca3', '#c59271', '#b9a3da', '#ffffff'];
+const PAL = ['#f254ab', '#39d5ef', '#efc63e', '#46e4b1', '#f08946', '#b387f6', '#ffffff'];
 const PX = 3;                               // un pixel du canvas = 3 pixels d'écran
 let parts = [], raf = 0;
 function canvas() {
@@ -162,8 +162,8 @@ function celebrate(c, mul) {
 /* ---------- mode jour / nuit ---------- */
 function themeNow() { return document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); }
 const ICON = {
-  dark: '<svg viewBox="0 0 8 8" width="14" height="14" shape-rendering="crispEdges" aria-hidden="true"><path d="M2 0h3v1h1v1h-2v1h-1v2h1v1h2v1h-1v1h-3v-1h-1v-1h-1v-4h1v-1h1z" fill="#c2ae6b"/></svg>',
-  light: '<svg viewBox="0 0 8 8" width="14" height="14" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 0h2v1h-2zM3 7h2v1h-2zM0 3h1v2h-1zM7 3h1v2h-1zM2 2h4v4h-4z" fill="#c2ae6b"/></svg>',
+  dark: '<svg viewBox="0 0 8 8" width="14" height="14" shape-rendering="crispEdges" aria-hidden="true"><path d="M2 0h3v1h1v1h-2v1h-1v2h1v1h2v1h-1v1h-3v-1h-1v-1h-1v-4h1v-1h1z" fill="#efc63e"/></svg>',
+  light: '<svg viewBox="0 0 8 8" width="14" height="14" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 0h2v1h-2zM3 7h2v1h-2zM0 3h1v2h-1zM7 3h1v2h-1zM2 2h4v4h-4z" fill="#efc63e"/></svg>',
 };
 function themeBtn() {
   const b = $('themeBtn'); if (!b) return;
@@ -230,10 +230,10 @@ function cardHit(q) {
   }
 }
 // emblème pixel art : motif symétrique 7 × 9 tiré à partir du titre, aux couleurs du chapitre
-const CHAPCOL = { ocaml: '#c59271', c: '#67b4c1', python: '#c2ae6b', algo: '#6ebca3', reseau: '#98aad5', systeme: '#b9a3da', ia: '#ca7ca7', compil: '#d29191', archi: '#9ab87f', logique: '#deaed0', calc: '#d5c098', bdd: '#91c5d2', genie: '#c8bee5' };
+const CHAPCOL = { ocaml: '#f08946', c: '#39d5ef', python: '#efc63e', algo: '#46e4b1', reseau: '#799df4', systeme: '#b387f6', ia: '#f254ab', compil: '#f37070', archi: '#98d562', logique: '#f795da', calc: '#f4ca79', bdd: '#70d9f3', genie: '#beaaf9' };
 function emblem(th, t, locked) {
   let h = 2166136261; for (const ch of th + t) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
-  const rnd = seeded(h), col = locked ? '#4f485c' : (CHAPCOL[th] || '#ca7ca7'), col2 = locked ? '#3d374a' : '#ffffff';
+  const rnd = seeded(h), col = locked ? '#4c3e66' : (CHAPCOL[th] || '#f254ab'), col2 = locked ? '#392d54' : '#ffffff';
   let r = '';
   for (let y = 0; y < 9; y++) for (let x = 0; x < 4; x++) {
     const v = rnd(); if (v < .45) continue;

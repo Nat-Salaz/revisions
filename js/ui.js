@@ -1083,4 +1083,5 @@ function boot(d) {
 window.claude?.hot?.snapshot?.(() => ({ S }));
 const hot = window.claude?.hot;
 if (hot?.ready) hot.ready(boot); else boot(hot?.data);
+AG.ui = { begin: (qs, o) => begin(qs, o), quiz: () => quiz(), state: () => S };
 }

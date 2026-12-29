@@ -448,7 +448,7 @@ function certLevel() {
   function color() {
     const n = 6, pos = circ(n), col = R.shuffle([0, 1, 2, 0, 1, 2]), E = [];
     for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) if (col[a] !== col[b] && (b === a + 1 || Math.random() < .6)) E.push([a, b]);
-    const c = Array(n).fill(-1), PAL = ['#ca7c89', '#5f9a75', '#7193c5'];
+    const c = Array(n).fill(-1), PAL = ['#f2546e', '#41b86d', '#468bf0'];
     const draw = () => {
       box().innerHTML = bar('Colorie les sommets avec 3 couleurs, sans arête entre deux sommets de même couleur. Touche un sommet pour changer sa couleur.') +
         `<svg class="sat cert" viewBox="0 0 220 200">${E.map(([a, b]) => `<line x1="${pos[a][0]}" y1="${pos[a][1]}" x2="${pos[b][0]}" y2="${pos[b][1]}" class="${c[a] >= 0 && c[a] === c[b] ? 'clash' : 'tri'}"/>`).join('')}${pos.map(([x, y], i) => `<g class="v" data-v="${i}"><circle cx="${x}" cy="${y}" r="16" style="${c[i] >= 0 ? `fill:${PAL[c[i]]}` : ''}"/><text x="${x}" y="${y + 6}">${String.fromCharCode(65 + i)}</text></g>`).join('')}</svg>
