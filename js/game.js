@@ -187,6 +187,7 @@ const QPOOL = [
   ['tf', 15, () => 'Marque au moins 15 points en vrai ou faux'],
   ['mini', 2, () => 'Joue à 2 mini-jeux'],
   ['tm', 1, () => 'Gagne une étoile au Labo de Turing'],
+  ['red', 1, () => 'Gagne une étoile à l\'Atelier des réductions'],
   ['star3', 10, () => 'Réponds juste à 10 questions de chapitres ★★★'],
   ['bossdmg', 100, () => 'Inflige 100 points de dégâts à des boss'],
 ];

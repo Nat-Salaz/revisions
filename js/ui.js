@@ -7,7 +7,7 @@ let S = null;          // série en cours : {qs, i, ans, mode, picked, shown}
 let sel = LS.get('sel', AG.THEMES.map(t => t.id));
 
 /* ---------- navigation ---------- */
-const views = ['home', 'quiz', 'res', 'stats', 'draw', 'tf', 'lib', 'run', 'mini', 'arc', 'corr', 'hub', 'title', 'tm'];
+const views = ['home', 'quiz', 'res', 'stats', 'draw', 'tf', 'lib', 'run', 'mini', 'arc', 'corr', 'hub', 'title', 'tm', 'red'];
 /* transition en volets de pixels, pour l'écran titre et l'entrée dans une partie */
 function wipe() {
   const w = $('wipe'); if (!w || document.documentElement.classList.contains('calm')) return;
@@ -15,7 +15,8 @@ function wipe() {
   clearTimeout(wipe.t); wipe.t = setTimeout(() => w.classList.remove('go'), 650);
 }
 AG.wipe = wipe;
-const PLAY = ['quiz', 'run', 'mini', 'tm'];
+AG.show = v => show(v);
+const PLAY = ['quiz', 'run', 'mini', 'tm', 'red'];
 function show(v) {
   const pv = document.body.dataset.view;
   if (pv !== v && (v === 'title' || pv === 'title' || PLAY.includes(v) && !PLAY.includes(pv))) wipe();
@@ -27,7 +28,7 @@ function show(v) {
   $('nav-hub').classList.toggle('on', v === 'hub');
   $('nav-home').classList.toggle('on', ['home', 'quiz', 'res'].includes(v));
   if (v === 'hub') hub();
-  $('nav-arc').classList.toggle('on', ['arc', 'tf', 'run', 'mini', 'tm'].includes(v));
+  $('nav-arc').classList.toggle('on', ['arc', 'tf', 'run', 'mini', 'tm', 'red'].includes(v));
   if (v === 'title') title();
   if (v === 'arc') arc();
   $('nav-corr').classList.toggle('on', v === 'corr');
@@ -146,7 +147,7 @@ function hub3() {
   const box = $('hub3'); if (!box) return;
   const ch = S3().map(t => {
     const st = AG.thStats[t.id], pc = st ? Math.round(100 * st[0] / st[1]) : null;
-    const extra = t.id === 'logique' ? [['proof', 'Course de preuves'], ['dfa', 'Déterminisation']] : [['tm', 'Labo de Turing']];
+    const extra = t.id === 'logique' ? [['proof', 'Course de preuves'], ['dfa', 'Déterminisation']] : [['tm', 'Labo de Turing'], ['red', 'Atelier des réductions']];
     return `<div class="s3ch"><h3>${esc(t.name)}</h3><div class="bar"><i style="width:${pc || 0}%"></i></div>
       <p class="mute">${st ? `${pc} % de réussite sur ${st[1]} réponses` : 'Pas encore de réponse'}${AG.game.boss(t.id) && AG.game.boss(t.id).won ? ' · boss vaincu' : ''}</p>
       <div class="row"><button class="btn" data-s3="${t.id}">Série de 20</button>${extra.map(([k, n]) => `<button class="btn sec" data-s3x="${k}">${n}</button>`).join('')}</div></div>`;
@@ -154,7 +155,7 @@ function hub3() {
   box.innerHTML = `<h2>Priorité <span>★★★</span></h2><p class="mute" style="margin:4px 0 0">Les deux chapitres qui pèsent le plus. Les séries rapides leur donnent déjà environ 5 fois plus de questions qu'à un chapitre ★.</p>
     <div class="s3grid">${ch}</div><div class="row" style="margin-top:10px"><button class="btn" id="hub3mix">Série ★★★ mêlée (20 questions)</button></div>`;
   box.querySelectorAll('[data-s3]').forEach(b => b.onclick = () => begin(AG.draw({ n: 20, themes: [b.dataset.s3], kind: 'mix', weightStars: false, favorWrong: true, weak: false }), { mode: 'train' }));
-  box.querySelectorAll('[data-s3x]').forEach(b => b.onclick = () => { const k = b.dataset.s3x; if (k === 'tm') { show('tm'); AG.turing.menu(); } else { show('mini'); AG.mini.start(k); } });
+  box.querySelectorAll('[data-s3x]').forEach(b => b.onclick = () => { const k = b.dataset.s3x; if (k === 'tm') { show('tm'); AG.turing.menu(); } else if (k === 'red') redGo(); else { show('mini'); AG.mini.start(k); } });
   $('hub3mix').onclick = () => begin(AG.draw({ n: 20, themes: S3().map(t => t.id), kind: 'mix', weightStars: false, favorWrong: true, weak: true }), { mode: 'train' });
 }
 function quickSeries(n, kind) {
@@ -172,6 +173,9 @@ $('hubArc').onclick = () => show('arc');
 const tmGo = () => { show('tm'); AG.turing.menu(); };
 $('hubTM').onclick = tmGo;
 $('arcTM').onclick = tmGo;
+const redGo = () => { show('red'); AG.reduc.menu(); };
+$('hubRed').onclick = redGo;
+$('arcRed').onclick = redGo;
 $('hubLib').onclick = () => $('nav-lib').click();
 $('hubProfile').onclick = () => show('stats');
 function arcadeHome() {
@@ -182,6 +186,8 @@ function arcadeHome() {
   $('recBoss').textContent = `${G.bossCount()} / ${AG.THEMES.length} démons vaincus`;
   const T = AG.turing, tmS = T ? `${T.total()} / ${T.max()} étoiles` : '';
   $('recTM').textContent = tmS; $('hubTMn').textContent = tmS;
+  const RD = AG.reduc, rdS = RD ? `${RD.total()} / ${RD.max()} étoiles` : '';
+  $('recRed').textContent = rdS; $('hubRedn').textContent = rdS;
   $('recTF').textContent = G.tfBest() ? `Record : ${G.tfBest()}` : 'Pas encore joué';
   document.querySelectorAll('[data-rec]').forEach(e => e.textContent = G.best(e.dataset.rec) ? `Record : ${G.best(e.dataset.rec)}` : 'Pas encore joué');
 }
