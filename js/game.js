@@ -11,7 +11,7 @@ if (AG.avatar) AG.avatar.outfit = st.outfit;
 /* ---------- niveaux ---------- */
 const need = L => 75 * (L - 1) * L;                        // XP totale pour atteindre le niveau L
 const level = (xp = st.xp) => { let L = 1; while (need(L + 1) <= xp) L++; return L; };
-const RANKS = [[1, 'Stagiaire du λ-calcul'], [3, 'Apprenti récursif'], [5, 'Chasseur de pointeurs'], [8, 'Dompteur d\'automates'], [11, 'Architecte de tas'], [15, 'Maître des réductions'], [20, 'Oracle de Turing'], [26, 'Agrégé légendaire']];
+const RANKS = [[1, 'Stagiaire du λ-calcul'], [3, 'Apprenti récursif'], [5, 'Chasseur de pointeurs'], [8, 'Dompteur d\'automates'], [11, 'Architecte de tas'], [15, 'Maître des réductions'], [20, 'Voyant de Turing'], [26, 'Agrégé légendaire']];
 const rank = L => RANKS.filter(r => r[0] <= L).pop()[1];
 // passage à une nouvelle forme d'avatar : flash, gros plan animé, tremblement
 function transform(fi) {
@@ -61,7 +61,7 @@ const BADGES = [
   ['exos', 'Mains dans le cambouis', '200 exercices réussis', () => st.okExo >= 200],
   ['tour', 'Tour du programme', 'Au moins une bonne réponse dans chacun des 13 chapitres', () => AG.THEMES.every(t => st.chap[t.id])],
   ['niv10', 'Niveau 10', 'Atteindre le niveau 10', () => level() >= 10],
-  ['niv20', 'Oracle', 'Atteindre le niveau 20', () => level() >= 20],
+  ['niv20', 'Grand voyant', 'Atteindre le niveau 20', () => level() >= 20],
   ['boss1', 'Exorciste', 'Vaincre un premier boss de chapitre', () => nBoss() >= 1],
   ['boss5', 'Chasseur de démons', 'Vaincre 5 boss de chapitre', () => nBoss() >= 5],
   ['boss13', 'Panthéon', 'Vaincre les 13 boss de chapitre', () => nBoss() >= 13],
@@ -93,7 +93,7 @@ function toast(html, kind = '') {
 
 /* ---------- effets : confettis et feux d'artifice en pixels, tremblement, bannière ---------- */
 const calm = () => document.documentElement.classList.contains('calm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
-const PAL = ['#ff4fb0', '#2de2ff', '#ffcf33', '#3cf2b8', '#ff8a3d', '#b98cff', '#ffffff'];
+const PAL = ['#ca7ca7', '#67b4c1', '#c2ae6b', '#6ebca3', '#c59271', '#b9a3da', '#ffffff'];
 const PX = 3;                               // un pixel du canvas = 3 pixels d'écran
 let parts = [], raf = 0;
 function canvas() {
@@ -162,8 +162,8 @@ function celebrate(c, mul) {
 /* ---------- mode jour / nuit ---------- */
 function themeNow() { return document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); }
 const ICON = {
-  dark: '<svg viewBox="0 0 8 8" width="14" height="14" shape-rendering="crispEdges" aria-hidden="true"><path d="M2 0h3v1h1v1h-2v1h-1v2h1v1h2v1h-1v1h-3v-1h-1v-1h-1v-4h1v-1h1z" fill="#ffcf33"/></svg>',
-  light: '<svg viewBox="0 0 8 8" width="14" height="14" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 0h2v1h-2zM3 7h2v1h-2zM0 3h1v2h-1zM7 3h1v2h-1zM2 2h4v4h-4z" fill="#ffcf33"/></svg>',
+  dark: '<svg viewBox="0 0 8 8" width="14" height="14" shape-rendering="crispEdges" aria-hidden="true"><path d="M2 0h3v1h1v1h-2v1h-1v2h1v1h2v1h-1v1h-3v-1h-1v-1h-1v-4h1v-1h1z" fill="#c2ae6b"/></svg>',
+  light: '<svg viewBox="0 0 8 8" width="14" height="14" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 0h2v1h-2zM3 7h2v1h-2zM0 3h1v2h-1zM7 3h1v2h-1zM2 2h4v4h-4z" fill="#c2ae6b"/></svg>',
 };
 function themeBtn() {
   const b = $('themeBtn'); if (!b) return;
@@ -186,13 +186,13 @@ const QPOOL = [
   ['series', 1, () => 'Termine une série d\'au moins 20 questions avec 75 % ou plus'],
   ['tf', 15, () => 'Marque au moins 15 points en vrai ou faux'],
   ['mini', 2, () => 'Joue à 2 mini-jeux'],
-  ['surv', 10, () => 'Atteins 10 bonnes réponses en mode Survie'],
-  ['rogue', 4, () => 'Atteins l\'étage 4 d\'une expédition'],
+  ['tm', 1, () => 'Gagne une étoile au Labo de Turing'],
+  ['star3', 10, () => 'Réponds juste à 10 questions de chapitres ★★★'],
   ['bossdmg', 100, () => 'Inflige 100 points de dégâts à des boss'],
 ];
 function quests() {
   const day = dayKey();
-  if (!st.quests || st.quests.day !== day) {
+  if (!st.quests || st.quests.day !== day || st.quests.list.some(x => !QPOOL.find(p => p[0] === x.id))) {
     const rnd = seeded(+day.replace(/-/g, '')), pool = QPOOL.slice(), list = [];
     while (list.length < 3) { const [id, goal] = pool.splice(Math.floor(rnd() * pool.length), 1)[0]; list.push({ id, goal, n: 0, th: id === 'th' ? AG.THEMES[Math.floor(rnd() * AG.THEMES.length)].id : null, done: false }); }
     st.quests = { day, list, bonus: false }; save();
@@ -206,9 +206,9 @@ function quest(id, v = 1, o = {}) {
   for (const x of Q.list) {
     if (x.done || x.id !== id || (x.th && o.th !== x.th)) continue;
     x.n = o.max ? Math.max(x.n, v) : x.n + v; changed = true;
-    if (x.n >= x.goal) { x.n = x.goal; x.done = true; st.xp += 60; st.coins += 15; toast(`Quête accomplie : <b>${esc(qText(x))}</b> · +60 XP, +15 pièces`, 'badge'); beep([[784, .08], [988, .08], [1175, .15]]); }
+    if (x.n >= x.goal) { x.n = x.goal; x.done = true; st.xp += 60; st.coins += 15; toast(`Quête accomplie : <b>${esc(qText(x))}</b> · +60 XP`, 'badge'); beep([[784, .08], [988, .08], [1175, .15]]); }
   }
-  if (!Q.bonus && Q.list.every(x => x.done)) { Q.bonus = true; st.xp += 100; st.coins += 40; FX.banner('QUÊTES DU JOUR', 'toutes accomplies · +100 XP, +40 pièces'); FX.confetti(120); }
+  if (!Q.bonus && Q.list.every(x => x.done)) { Q.bonus = true; st.xp += 100; st.coins += 40; FX.banner('QUÊTES DU JOUR', 'toutes accomplies · +100 XP'); FX.confetti(120); }
   if (changed) save();
 }
 
@@ -230,10 +230,10 @@ function cardHit(q) {
   }
 }
 // emblème pixel art : motif symétrique 7 × 9 tiré à partir du titre, aux couleurs du chapitre
-const CHAPCOL = { ocaml: '#ff8a3d', c: '#2de2ff', python: '#ffcf33', algo: '#3cf2b8', reseau: '#7aa2ff', systeme: '#b98cff', ia: '#ff4fb0', compil: '#ff6f6f', archi: '#9be15d', logique: '#ff9de2', calc: '#ffd27a', bdd: '#6fe3ff', genie: '#c9b6ff' };
+const CHAPCOL = { ocaml: '#c59271', c: '#67b4c1', python: '#c2ae6b', algo: '#6ebca3', reseau: '#98aad5', systeme: '#b9a3da', ia: '#ca7ca7', compil: '#d29191', archi: '#9ab87f', logique: '#deaed0', calc: '#d5c098', bdd: '#91c5d2', genie: '#c8bee5' };
 function emblem(th, t, locked) {
   let h = 2166136261; for (const ch of th + t) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
-  const rnd = seeded(h), col = locked ? '#4a3a6a' : (CHAPCOL[th] || '#ff4fb0'), col2 = locked ? '#33264d' : '#ffffff';
+  const rnd = seeded(h), col = locked ? '#4f485c' : (CHAPCOL[th] || '#ca7ca7'), col2 = locked ? '#3d374a' : '#ffffff';
   let r = '';
   for (let y = 0; y < 9; y++) for (let x = 0; x < 4; x++) {
     const v = rnd(); if (v < .45) continue;
@@ -275,7 +275,7 @@ AG.game = {
       gain = Math.round((10 * (t ? t.stars : 1) + (q.k === 'exo' ? 5 : 0)) * mult(st.combo) * (hint ? .5 : 1) * spd);
       st.xp += gain; st.coins++;
       cardHit(q);
-      quest('th', 1, { th: q.th }); quest('combo', st.combo, { max: true });
+      quest('th', 1, { th: q.th }); if (t && t.stars === 3) quest('star3'); quest('combo', st.combo, { max: true });
       if (q.k === 'exo') quest('exo'); if (q.fill) quest('fill'); if (spd >= 1.5) quest('perfect');
     } else { st.combo = 0; st.clean = 0; }
     feverFx(fever(), silent);
@@ -384,7 +384,7 @@ AG.game = {
     const h = $('hud'); if (!h) return;
     const A = AG.avatar, f0 = A ? A.formOf(L) : 0, fv = fever() && document.body.dataset.view === 'quiz' && !document.documentElement.classList.contains('calm'), fi = A && fv ? Math.min(f0 + 1, A.FORMS.length - 1) : f0, pw = fv ? 2 : st.combo >= 3 ? 1 : undefined;
     h.innerHTML = `${A ? A.tag(fi, { crop: A.HUD, scale: 2, power: pw }, 1) : ''}<span class="lv">NIV ${L}</span><span class="rk">${esc(rank(L))}</span>
-      <span class="xpb" title="${st.xp - lo} / ${hi - lo} XP"><i style="width:${p}%"></i></span><span class="xpn">${st.xp} XP</span><span class="coin" title="Pièces (à dépenser dans la boutique du mode Survie)">◆ ${st.coins}</span>
+      <span class="xpb" title="${st.xp - lo} / ${hi - lo} XP"><i style="width:${p}%"></i></span><span class="xpn">${st.xp} XP</span>
       <span class="streak" title="Jours de révision consécutifs"><svg viewBox="0 0 16 20" width="13" height="16" aria-hidden="true"><path d="M8 0C9 5 14 7 14 13a6 6 0 0 1-12 0c0-3 2-5 3-6 0 3 1 4 2 4C7 7 6 4 8 0z" fill="currentColor"/></svg>${s} j</span>
       <button id="snd" class="snd" aria-pressed="${st.sound}" title="Sons 8 bits">${st.sound ? 'Son : oui' : 'Son : non'}</button>`;
     const ha = $('homeava');
@@ -414,7 +414,7 @@ AG.game = {
       }).join('')}</div>` : '';
     return `${ava}${ward}<div class="kpis">${cells.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>
       <div class="badges">${BADGES.map(([id, name, desc]) => `<div class="bd ${st.badges[id] ? 'on' : ''}"><b>${esc(name)}</b><span>${esc(desc)}</span></div>`).join('')}</div>
-      <p class="mute" style="font-size:16.5px;margin-top:10px">XP par bonne réponse : 10 par étoile du chapitre, +5 pour un exercice, multipliée par le combo (×1,5 dès 3 d'affilée, ×2 dès 5, ×4 en fièvre dès 10), par le bonus de vitesse (×1,5 « Parfait », ×1,2 « Rapide ») et divisée par 2 si l'indice a été ouvert. Chaque bonne réponse rapporte aussi une pièce.</p>`;
+      <p class="mute" style="font-size:15px;margin-top:10px">XP par bonne réponse : 10 par étoile du chapitre, +5 pour un exercice, multipliée par le combo (×1,5 dès 3 d'affilée, ×2 dès 5, ×4 en fièvre dès 10), par le bonus de vitesse (×1,5 « Parfait », ×1,2 « Rapide ») et divisée par 2 si l'indice a été ouvert. Chaque bonne réponse rapporte aussi une pièce.</p>`;
   },
   reset() { Object.keys(st).forEach(k => delete st[k]); Object.assign(st, JSON.parse(JSON.stringify(G0))); save(); this.hud(); },
 };

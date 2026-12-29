@@ -65,7 +65,7 @@ function title() {
   if (A) A.paint($('tava'));
   const cont = S && !S.done && S.ans && (S.run || S.ans.some(a => a !== null));
   $('tmenu').innerHTML = (cont ? '<button data-t="cont">Continuer<small>Reprendre la partie en cours</small></button>' : '') +
-    `<button data-t="play">Jouer<small>Niveau ${sm.L} · ${sm.xp} XP · ◆ ${sm.coins}</small></button><button data-t="opt">Options<small>Texte, sons, animations, thème</small></button><button data-t="quit">Quitter</button>`;
+    `<button data-t="play">Jouer<small>Niveau ${sm.L} · ${sm.xp} XP</small></button><button data-t="opt">Options<small>Texte, sons, animations, thème</small></button><button data-t="quit">Quitter</button>`;
   $('tmenu').querySelectorAll('button').forEach(b => {
     b.onclick = () => { AG.game.beep([[660, .05], [990, .08]]); ({ cont: () => { show('hub'); $('resume').click(); }, play: () => show('hub'), opt: () => titlePanel('topt'), quit: titleQuit })[b.dataset.t](); };
     b.onfocus = b.onmouseenter = () => AG.game.beep([[440, .03]]);
@@ -98,10 +98,11 @@ function home() {
   const cours = Object.values(cnt).reduce((a, c) => a + c.cours, 0), exo = Object.values(cnt).reduce((a, c) => a + c.exo, 0);
   const fills = Object.values(cnt).reduce((a, c) => a + (c.fill || 0), 0);
   $('bankinfo').textContent = `${cours} questions de cours et ${exo + tpl} modèles d'exercices : ${exo} exercices fixes et ${tpl} modèles produits par ${gens} générateurs, qui tirent de nouvelles valeurs à chaque fois. ${fills} d'entre eux sont interactifs : trous à remplir, traces d'exécution, remises en ordre, appariements, bugs à trouver, réponses à taper et preuves guidées (choix « Interactifs »). Le bouton « Vrai ou faux en rafale » lance un défi de 60 secondes. Chaque série est tirée au hasard dans les chapitres cochés.`;
-  $('themes').innerHTML = AG.THEMES.map(t => {
+  const ord = AG.THEMES.slice().sort((a, b) => (b.stars === 3) - (a.stars === 3));
+  $('themes').innerHTML = '<p class="s3head">Chapitres ★★★, prioritaires</p>' + ord.map((t, i) => {
     const c = cnt[t.id] || { cours: 0, exo: 0, gen: 0, tpl: 0 };
     const st = AG.thStats[t.id];
-    return `<label class="th"><input type="checkbox" value="${t.id}" ${sel.includes(t.id) ? 'checked' : ''}><span>${esc(t.name)}<br><small>${c.cours} de cours · ${c.exo + c.tpl} exercices${st ? ` · réussite ${Math.round(100 * st[0] / st[1])} %` : ''}${st && st[1] >= 10 && st[0] / st[1] < .6 ? ' · <span class="weak">point faible</span>' : ''}</small></span><span class="stars">${'★'.repeat(t.stars)}</span></label>`;
+    return (i === 2 ? '<p class="s3head" style="color:var(--mute)">Autres chapitres</p>' : '') + `<label class="th${t.stars === 3 ? ' s3' : ''}"><input type="checkbox" value="${t.id}" ${sel.includes(t.id) ? 'checked' : ''}><span>${esc(t.name)}<br><small>${c.cours} de cours · ${c.exo + c.tpl} exercices${st ? ` · réussite ${Math.round(100 * st[0] / st[1])} %` : ''}${st && st[1] >= 10 && st[0] / st[1] < .6 ? ' · <span class="weak">point faible</span>' : ''}</small></span><span class="stars">${'★'.repeat(t.stars)}</span></label>`;
   }).join('');
   $('themes').querySelectorAll('input').forEach(i => i.onchange = saveSel);
   $('resume').classList.toggle('hidden', !(S && !S.done));
@@ -124,10 +125,11 @@ function arc() {
 /* ---------- page d'accueil : profil, reprise, lancement rapide ---------- */
 function hub() {
   const G = AG.game, sm = G.summary(), nw = Object.keys(AG.missed).length;
-  $('hubkpi').innerHTML = [[sm.xp, 'XP'], [sm.streak, sm.streak > 1 ? 'jours de suite' : 'jour de suite'], [sm.coins, 'pièces'], [sm.best, 'meilleur combo'], [`${sm.cards} / ${sm.cardsAll}`, 'cartes'], [`${G.bossCount()} / ${AG.THEMES.length}`, 'boss vaincus']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
+  $('hubkpi').innerHTML = [[sm.xp, 'XP'], [sm.streak, sm.streak > 1 ? 'jours de suite' : 'jour de suite'], [`${AG.turing ? AG.turing.total() : 0}`, 'étoiles Turing'], [sm.best, 'meilleur combo'], [`${sm.cards} / ${sm.cardsAll}`, 'cartes'], [`${G.bossCount()} / ${AG.THEMES.length}`, 'boss vaincus']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
   $('hubinfo').textContent = `Chapitres cochés : ${sel.length === AG.THEMES.length ? 'tous' : sel.length ? sel.map(AG.thName).join(', ') : 'aucun (va dans Séries pour en cocher)'}.`;
   $('hubWrongN').textContent = nw ? `${nw} en attente` : 'Aucune pour l\'instant';
   $('hubWrong').disabled = !nw;
+  hub3();
   const R = $('hubresume');
   if (S && !S.done) R.innerHTML = `<h2>Partie en cours</h2><p class="mute">${S.run ? (S.run.type === 'surv' ? 'Survie' : 'Expédition, étage ' + S.run.floor) : S.boss ? 'Boss de chapitre' : S.blanc ? 'Examen blanc' : S.prob ? 'Problème' : 'Série'} · ${S.ans.filter(a => a !== null).length} réponse(s) données.</p><div class="row"><button class="btn" id="hubGo">Reprendre</button></div>`;
   else if (S && S.done && S.ans.some(a => a !== null)) { const ans = S.qs.map((q, i) => [q, S.ans[i]]).filter(x => x[1] !== null), ok = ans.filter(([q, a]) => a === q.ok).length;
@@ -137,6 +139,23 @@ function hub() {
   if ($('hubCorr')) $('hubCorr').onclick = () => show('corr');
   if ($('hubRedo')) $('hubRedo').onclick = () => $('againWrong').click();
   arcadeHome();
+}
+/* les chapitres ★★★ (Logique, Calculabilité) mis en avant sur l'accueil */
+const S3 = () => AG.THEMES.filter(t => t.stars === 3);
+function hub3() {
+  const box = $('hub3'); if (!box) return;
+  const ch = S3().map(t => {
+    const st = AG.thStats[t.id], pc = st ? Math.round(100 * st[0] / st[1]) : null;
+    const extra = t.id === 'logique' ? [['proof', 'Course de preuves'], ['dfa', 'Déterminisation']] : [['tm', 'Labo de Turing']];
+    return `<div class="s3ch"><h3>${esc(t.name)}</h3><div class="bar"><i style="width:${pc || 0}%"></i></div>
+      <p class="mute">${st ? `${pc} % de réussite sur ${st[1]} réponses` : 'Pas encore de réponse'}${AG.game.boss(t.id) && AG.game.boss(t.id).won ? ' · boss vaincu' : ''}</p>
+      <div class="row"><button class="btn" data-s3="${t.id}">Série de 20</button>${extra.map(([k, n]) => `<button class="btn sec" data-s3x="${k}">${n}</button>`).join('')}</div></div>`;
+  }).join('');
+  box.innerHTML = `<h2>Priorité <span>★★★</span></h2><p class="mute" style="margin:4px 0 0">Les deux chapitres qui pèsent le plus. Les séries rapides leur donnent déjà environ 5 fois plus de questions qu'à un chapitre ★.</p>
+    <div class="s3grid">${ch}</div><div class="row" style="margin-top:10px"><button class="btn" id="hub3mix">Série ★★★ mêlée (20 questions)</button></div>`;
+  box.querySelectorAll('[data-s3]').forEach(b => b.onclick = () => begin(AG.draw({ n: 20, themes: [b.dataset.s3], kind: 'mix', weightStars: false, favorWrong: true, weak: false }), { mode: 'train' }));
+  box.querySelectorAll('[data-s3x]').forEach(b => b.onclick = () => { const k = b.dataset.s3x; if (k === 'tm') { show('tm'); AG.turing.menu(); } else { show('mini'); AG.mini.start(k); } });
+  $('hub3mix').onclick = () => begin(AG.draw({ n: 20, themes: S3().map(t => t.id), kind: 'mix', weightStars: false, favorWrong: true, weak: true }), { mode: 'train' });
 }
 function quickSeries(n, kind) {
   saveSel();
@@ -158,10 +177,8 @@ $('hubProfile').onclick = () => show('stats');
 function arcadeHome() {
   const G = AG.game, Q = G.quests();
   const qh = Q.map(x => `<div class="quest ${x.done ? 'done' : ''}"><span>${esc(x.text)}</span><div class="bar"><i style="width:${Math.round(100 * x.n / x.goal)}%"></i></div><small>${x.done ? 'Accomplie' : `${x.n} / ${x.goal}`}</small></div>`).join('') +
-    `<p class="mute" style="margin:6px 0 0">Chaque quête rapporte 60 XP et 15 pièces, les trois ensemble 100 XP et 40 pièces de plus. Nouvelles quêtes chaque jour.</p>`;
+    `<p class="mute" style="margin:6px 0 0">Chaque quête rapporte 60 XP, les trois ensemble 100 XP de plus. Nouvelles quêtes chaque jour.</p>`;
   $('quests').innerHTML = qh; if ($('hubquests')) $('hubquests').innerHTML = qh;
-  $('recSurv').textContent = G.best('surv') ? `Record : ${G.best('surv')} bonnes réponses` : 'Pas encore joué';
-  $('recRogue').textContent = G.best('rogue') ? `Record : étage ${G.best('rogue')}` : 'Pas encore joué';
   $('recBoss').textContent = `${G.bossCount()} / ${AG.THEMES.length} démons vaincus`;
   const T = AG.turing, tmS = T ? `${T.total()} / ${T.max()} étoiles` : '';
   $('recTM').textContent = tmS; $('hubTMn').textContent = tmS;
@@ -692,7 +709,7 @@ $('cpCode').onclick = async () => {
 $('expFile').onclick = () => {
   try {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([saveDump()], { type: 'application/json' }));
-    a.download = 'agreg-arcade-' + new Date().toISOString().slice(0, 10) + '.json'; document.body.appendChild(a); a.click(); a.remove();
+    a.download = 'infojeu-' + new Date().toISOString().slice(0, 10) + '.json'; document.body.appendChild(a); a.click(); a.remove();
     smsg('Fichier téléchargé. Si rien ne se passe, utilise plutôt « Créer un code ».');
   } catch (e) { smsg('Téléchargement impossible ici : utilise « Créer un code ».'); }
 };
@@ -946,8 +963,6 @@ function runMap() {
   $('rogueQuit').onclick = () => finish(true);
   if (A) A.paint($('runbox'));
 }
-$('startSurv').onclick = () => { show('run'); survShop(); };
-$('startRogue').onclick = rogueStart;
 $('goArc').onclick = () => show('arc');
 $('arcBoss').onclick = () => $('bosscard').scrollIntoView({ behavior: 'smooth', block: 'start' });
 $('arcTF').onclick = () => $('startTF').click();

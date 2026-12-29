@@ -135,12 +135,12 @@ function pts(s) {
   }
   if (s.q) b += `<path d="M${X(s.q.x) - 8},${Y(s.q.y) - 8}L${X(s.q.x) + 8},${Y(s.q.y) + 8}M${X(s.q.x) + 8},${Y(s.q.y) - 8}L${X(s.q.x) - 8},${Y(s.q.y) + 8}" stroke="currentColor" stroke-width="3"/>` + txt(X(s.q.x) + 14, Y(s.q.y) - 12, s.q.l || '?', 'font-size="13" font-weight="700"');
   let leg = '';
-  if (s.legend) leg = `<div class="mute" style="font-size:16.5px;width:100%;text-align:center">${esc(s.legend)}</div>`;
+  if (s.legend) leg = `<div class="mute" style="font-size:15px;width:100%;text-align:center">${esc(s.legend)}</div>`;
   return svg(W, H, b) + leg;
 }
 
 function table(s) {
-  return `<div class="scroll"><table>${s.cap ? `<caption class="mute" style="font-size:16.5px">${esc(s.cap)}</caption>` : ''}${s.head ? '<tr>' + s.head.map(h => `<th>${esc(h)}</th>`).join('') + '</tr>' : ''}${s.rows.map(r => '<tr>' + r.map(c => `<td>${esc(c)}</td>`).join('') + '</tr>').join('')}</table></div>`;
+  return `<div class="scroll"><table>${s.cap ? `<caption class="mute" style="font-size:15px">${esc(s.cap)}</caption>` : ''}${s.head ? '<tr>' + s.head.map(h => `<th>${esc(h)}</th>`).join('') + '</tr>' : ''}${s.rows.map(r => '<tr>' + r.map(c => `<td>${esc(c)}</td>`).join('') + '</tr>').join('')}</table></div>`;
 }
 function arr(s) {
   const n = s.v.length, C = 40, W = n * C + 2, H = s.idx === false ? 44 : 62;
@@ -149,7 +149,7 @@ function arr(s) {
     b += `<rect x="${1 + i * C}" y="1" width="${C}" height="40" fill="${s.h && s.h.includes(i) ? 'var(--hi)' : 'var(--card)'}" stroke="currentColor" stroke-width="1.4"/>` + txt(1 + i * C + C / 2, 21, v, s.h && s.h.includes(i) ? 'style="fill:var(--hiink)"' : '');
     if (s.idx !== false) b += txt(1 + i * C + C / 2, 52, i + (s.base || 0), 'font-size="11" style="fill:var(--mute)"');
   });
-  return (s.cap ? `<div class="mute" style="font-size:16.5px;width:100%;text-align:center">${esc(s.cap)}</div>` : '') + svg(W, H, b);
+  return (s.cap ? `<div class="mute" style="font-size:15px;width:100%;text-align:center">${esc(s.cap)}</div>` : '') + svg(W, H, b);
 }
 
 AG.schema = function (s) {

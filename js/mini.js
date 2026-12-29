@@ -6,9 +6,9 @@ const stop = () => { if (cur && cur.stop) cur.stop(); cur = null; };
 const box = () => $('minibox');
 const GAMES = {
   rain: { name: 'Pluie de lexèmes', d: 'Des lexèmes tombent : classe le plus bas avant qu\'il touche le sol (mot-clé, identifiant, littéral ou opérateur). 3 vies, une erreur ou un lexème au sol en coûte une, et la pluie accélère.' },
-  graph: { name: 'Parcours éclair', d: 'Touche les sommets dans l\'ordre d\'un parcours en largeur ou en profondeur depuis A, voisins par ordre alphabétique. 60 secondes, autant de graphes que possible.' },
+  graph: { name: 'Parcours éclair', d: 'Sept algorithmes de graphes tirés au hasard : largeur, profondeur (préfixe et postfixe), Dijkstra, Prim, tri topologique, Kruskal. Touche les sommets (ou les arêtes) dans l\'ordre. 90 secondes.' },
   sort: { name: 'Tri express', d: 'Touche les éléments dans le bon ordre : complexités, couches réseau, hiérarchie mémoire, classes de langages… 60 secondes, autant de séries que possible.' },
-  dfa: { name: 'Déterminisation express', d: 'Construction des sous-ensembles à la chaîne : à partir de la table d\'un automate non déterministe, trouve l\'ensemble d\'états atteint par chaque lettre.' },
+  dfa: { name: 'Déterminisation express', d: 'L\'automate est dessiné, avec des ε-transitions. Construis le déterminisé en touchant sur le schéma les états atteints, puis désigne ses états finaux. 3 minutes.' },
   stack: { name: 'Machine à pile', d: 'Exécute pas à pas le code compilé d\'une expression (push, add, sub, mul, dup) : choisis la pile après chaque instruction.' },
   gates: { name: 'Portes logiques', d: 'Reconnais une porte à sa table de vérité, évalue un petit circuit, calcule la somme et la retenue d\'un additionneur complet.' },
   shell: { name: 'Terminal', d: 'Une tâche, quatre commandes : trouve celle qui la fait (fichiers, droits, processus, redirections, compilation).' },
@@ -19,7 +19,7 @@ const GAMES = {
 function menu() {
   stop();
   const G = AG.game;
-  box().innerHTML = `<h2>Mini-jeux</h2><p class="mute">Des parties courtes et nerveuses sur des notions du programme. Chaque point rapporte 2 XP, et 4 points une pièce.</p>
+  box().innerHTML = `<h2>Mini-jeux</h2><p class="mute">Des parties courtes et nerveuses sur des notions du programme. Chaque point rapporte 2 XP.</p>
     <div class="minis">${Object.entries(GAMES).map(([id, g]) => `<div class="mg"><b>${esc(g.name)}</b><span>${esc(g.d)}</span><small>Record : ${G.best(id)}</small><button class="btn" data-mg="${id}">Jouer</button></div>`).join('')}</div>
     <div class="row" style="margin-top:12px"><button class="btn sec" id="miniHome">Retour à l'accueil</button></div>`;
   box().querySelectorAll('[data-mg]').forEach(b => b.onclick = () => start(b.dataset.mg));
@@ -91,38 +91,74 @@ function rain() {
   info(); raf = requestAnimationFrame(t => { last = t; t0 = t; frame(t); });
 }
 
-/* ---------- parcours éclair ---------- */
+/* ---------- parcours éclair : 7 algorithmes de graphes ---------- */
+const GMODES = {
+  bfs: ['Parcours en largeur depuis A', 'ordre de visite, voisins par ordre alphabétique'],
+  dfs: ['Parcours en profondeur depuis A', 'ordre de première visite (préfixe), voisins par ordre alphabétique'],
+  post: ['Parcours en profondeur depuis A', 'ordre de fin de traitement (postfixe), voisins par ordre alphabétique'],
+  dij: ['Dijkstra depuis A', 'ordre dans lequel les sommets sont fixés (à distance égale, ordre alphabétique)'],
+  prim: ['Prim depuis A', 'ordre d\'ajout des sommets à l\'arbre couvrant'],
+  topo: ['Tri topologique (Kahn)', 'à chaque étape, le premier sommet sans prédécesseur restant, par ordre alphabétique'],
+  krus: ['Kruskal', 'touche les arêtes retenues dans l\'ordre (sur les poids), en sautant celles qui fermeraient un cycle'],
+};
+function graphOrder(mode, g) {
+  const G = AG.G, dir = mode === 'topo', A = G.adj(g.ids, g.E, dir);
+  if (mode === 'bfs') return G.bfs(A, 'A');
+  if (mode === 'dfs') return G.dfs(A, 'A');
+  if (mode === 'post') { const seen = new Set(), o = []; const go = x => { seen.add(x); for (const [y] of A[x]) if (!seen.has(y)) go(y); o.push(x); }; go('A'); return o; }
+  if (mode === 'dij') return G.dijkstra(A, 'A').order;
+  if (mode === 'prim') { const inT = new Set(['A']), o = ['A']; while (inT.size < g.ids.length) { let best = null; g.E.forEach(e => { const [a, b, w] = e; if (inT.has(a) !== inT.has(b) && (!best || w < best[2])) best = e; }); if (!best) break; const v = inT.has(best[0]) ? best[1] : best[0]; inT.add(v); o.push(v); } return o; }
+  if (mode === 'topo') { const deg = {}; g.ids.forEach(i => deg[i] = 0); g.E.forEach(([, b]) => deg[b]++); const o = [], left = new Set(g.ids); while (left.size) { const v = [...left].filter(x => deg[x] === 0).sort()[0]; o.push(v); left.delete(v); A[v].forEach(([y]) => deg[y]--); } return o; }
+  // Kruskal : indices des arêtes retenues
+  const comp = {}; g.ids.forEach(i => comp[i] = i); const find = x => comp[x] === x ? x : (comp[x] = find(comp[x])), o = [];
+  g.E.map((e, i) => [e, i]).sort((x, y) => x[0][2] - y[0][2]).forEach(([[a, b], i]) => { if (find(a) !== find(b)) { comp[find(a)] = find(b); o.push(String(i)); } });
+  return o;
+}
 function graph() {
   box().innerHTML = head('graph', `<div class="tfbar"><i id="mgT"></i></div><p id="mgQ" style="margin:8px 0"></p><div class="mgraph" id="mgG"></div><p id="mgSeq" class="mute"></p>`);
-  const G = AG.G, DUR = 60000, t0 = Date.now();
-  let score = 0, done = 0, over = false, tm = 0, R = null, wrong = 0;
+  const G = AG.G, DUR = 90000, t0 = Date.now();
+  let score = 0, done = 0, over = false, tm = 0, R = null, wrong = 0, last = null;
   const info = () => $('mgInfo').textContent = `Score : ${score}`;
   function round() {
-    const n = 6 + Math.floor(Math.random() * 3), g = G.randGraph(n, 2 + Math.floor(Math.random() * 3)), A = G.adj(g.ids, g.E, false);
-    const bfs = Math.random() < .5, order = bfs ? G.bfs(A, 'A') : G.dfs(A, 'A');
-    R = { g, order, k: 0 };
-    $('mgQ').innerHTML = `Parcours <b>${bfs ? 'en largeur' : 'en profondeur'}</b> depuis A, voisins par ordre alphabétique.`;
+    const modes = Object.keys(GMODES).filter(m => m !== last), mode = AG.R.pick(modes); last = mode;
+    const n = 6 + Math.floor(Math.random() * 2), wt = ['dij', 'prim', 'krus'].includes(mode);
+    const g = mode === 'topo' ? G.randDAG(n) : G.randGraph(n, 2 + Math.floor(Math.random() * 3), wt);
+    if (mode === 'dij') g.E.forEach(e => e[2] = 1 + Math.floor(Math.random() * 9));
+    const order = graphOrder(mode, g);
+    R = { g, order, k: 0, mode };
+    $('mgQ').innerHTML = `<b>${GMODES[mode][0]}</b> : ${GMODES[mode][1]}.`;
     const X = v => 40 + v.x * 100, Y = v => 36 + v.y * 76, pos = {}; g.nodes.forEach(v => pos[v.id] = v);
     const W = Math.max(...g.nodes.map(X)) + 40, H = Math.max(...g.nodes.map(Y)) + 36;
-    $('mgG').innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${Math.round(W * 1.5)}px;height:auto;display:block;margin:auto">${g.E.map(([a, b]) => `<line x1="${X(pos[a])}" y1="${Y(pos[a])}" x2="${X(pos[b])}" y2="${Y(pos[b])}"/>`).join('')}${g.nodes.map(v => `<g class="gv" data-v="${v.id}" tabindex="0" role="button" aria-label="Sommet ${v.id}"><circle cx="${X(v)}" cy="${Y(v)}" r="22"/><text x="${X(v)}" y="${Y(v) + 6}" text-anchor="middle">${v.id}</text></g>`).join('')}</svg>`;
-    $('mgSeq').textContent = 'Ordre : ';
-    $('mgG').querySelectorAll('[data-v]').forEach(el => { const f = () => tap(el); el.onclick = f; el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } }; });
+    const edge = ([a, b, w], i) => {
+      let x1 = X(pos[a]), y1 = Y(pos[a]), x2 = X(pos[b]), y2 = Y(pos[b]);
+      if (mode === 'topo') { const L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L; x1 += ux * 23; y1 += uy * 23; x2 -= ux * 25; y2 -= uy * 25; }
+      const mx = (X(pos[a]) + X(pos[b])) / 2, my = (Y(pos[a]) + Y(pos[b])) / 2;
+      return `<line data-l="${i}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${mode === 'topo' ? 'marker-end="url(#mgArr)"' : ''}/>` +
+        (w != null ? `<g class="gw ${mode === 'krus' ? 'tap' : ''}" ${mode === 'krus' ? `data-e="${i}" tabindex="0" role="button" aria-label="Arête ${a}${b} de poids ${w}"` : ''}><rect x="${mx - 14}" y="${my - 12}" width="28" height="24" rx="3"/><text x="${mx}" y="${my + 5}" text-anchor="middle">${w}</text></g>` : '');
+    };
+    $('mgG').innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${Math.round(W * 1.5)}px;height:auto;display:block;margin:auto"><defs><marker id="mgArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="arr"/></marker></defs>${g.E.map(edge).join('')}${g.nodes.map(v => `<g class="gv ${mode === 'krus' ? 'no' : ''}" data-v="${v.id}" ${mode === 'krus' ? '' : 'tabindex="0" role="button"'} aria-label="Sommet ${v.id}"><circle cx="${X(v)}" cy="${Y(v)}" r="22"/><text x="${X(v)}" y="${Y(v) + 6}" text-anchor="middle">${v.id}</text></g>`).join('')}</svg>`;
+    $('mgSeq').textContent = mode === 'krus' ? 'Arêtes retenues : ' : 'Ordre : ';
+    const sel = mode === 'krus' ? '[data-e]' : '[data-v]';
+    $('mgG').querySelectorAll(sel).forEach(el => { const f = () => tap(el); el.onclick = f; el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } }; });
   }
   function tap(el) {
     if (over || el.classList.contains('ok')) return;
-    const v = el.dataset.v;
+    const v = R.mode === 'krus' ? el.dataset.e : el.dataset.v;
     if (v === R.order[R.k]) {
-      R.k++; score++; el.classList.add('ok'); $('mgSeq').textContent = 'Ordre : ' + R.order.slice(0, R.k).join(', '); AG.game.beep([[660 + R.k * 40, .04]]);
-      if (R.k === R.order.length) { score += 3; done++; AG.game.fx.burst($('mgG'), 20); setTimeout(() => { if (!over) round(); }, 350); }
+      R.k++; score++; el.classList.add('ok'); AG.game.beep([[660 + R.k * 40, .04]]);
+      if (R.mode === 'krus') { const l = $('mgG').querySelector(`[data-l="${v}"]`); if (l) l.classList.add('ok'); }
+      $('mgSeq').textContent = R.mode === 'krus' ? 'Arêtes retenues : ' + R.order.slice(0, R.k).map(i => { const e = R.g.E[+i]; return `${e[0]}${e[1]} (${e[2]})`; }).join(', ') : 'Ordre : ' + R.order.slice(0, R.k).join(', ');
+      if (R.k === R.order.length) { score += 3; done++; AG.game.fx.burst($('mgG'), 20); setTimeout(() => { if (!over) round(); }, 450); }
     } else { score = Math.max(0, score - 1); wrong++; el.classList.remove('ko'); void el.getBBox; el.classList.add('ko'); setTimeout(() => el.classList.remove('ko'), 300); AG.game.beep([[160, .1]]); }
     info();
   }
   const tick = () => { const left = DUR - (Date.now() - t0); $('mgT').style.width = Math.max(0, 100 * left / DUR) + '%'; $('mgT').parentNode.classList.toggle('low', left < 10000); if (left <= 0) finish(); else tm = setTimeout(tick, 100); };
-  function finish() { over = true; clearTimeout(tm); end('graph', score, `<p>${done} graphe${done > 1 ? 's' : ''} parcouru${done > 1 ? 's' : ''} en entier, ${wrong} erreur${wrong > 1 ? 's' : ''}.</p>`); }
+  function finish() { over = true; clearTimeout(tm); end('graph', score, `<p>${done} graphe${done > 1 ? 's' : ''} terminé${done > 1 ? 's' : ''}, ${wrong} erreur${wrong > 1 ? 's' : ''}.</p>`); }
   $('mgQuit').onclick = finish;
   cur = { stop() { over = true; clearTimeout(tm); } };
   info(); round(); tick();
 }
+AG.graphOrder = graphOrder;
 
 /* ---------- tri express ---------- */
 const SETS = [
@@ -228,25 +264,102 @@ function four(ans, cands) {
 
 /* ---------- déterminisation express ---------- */
 const setTxt = s => s.length ? '{' + s.join(', ') + '}' : '∅';
-function dfaGame() {
-  let A = null, S = null, steps = 0, seen = [];
-  const fresh = () => {
-    const n = rnd(3, 4), d = {};
-    for (let q = 0; q < n; q++) for (const x of 'ab') d[q + x] = shuffle([...Array(n).keys()]).slice(0, rnd(0, 2)).sort();
-    if (!d['0a'].length) d['0a'] = [1];
-    A = { n, d }; S = [0]; steps = 0; seen = [setTxt([0])];
-  };
-  const delta = (s, x) => [...new Set(s.flatMap(q => A.d[q + x]))].sort((u, v) => u - v);
-  quick('dfa', () => {
-    if (!A || steps >= 5 || !S.length) fresh();
-    const x = Math.random() < .5 ? 'a' : 'b', ans = delta(S, x), oth = delta(S, x === 'a' ? 'b' : 'a');
-    const cands = [setTxt(A.d[S[0] + x]), setTxt(oth), setTxt(ans.slice(1)), setTxt([...new Set([...ans, ...S])].sort()), setTxt(S), setTxt(S.length > 1 ? A.d[S[S.length - 1] + x] : ans.concat([(ans[ans.length - 1] ?? -1) + 1]).filter(q => q < A.n))];
-    const tbl = `<table class="mgtab"><thead><tr><th>état</th><th>a</th><th>b</th></tr></thead><tbody>${[...Array(A.n).keys()].map(q => `<tr${S.includes(q) ? ' class="on"' : ''}><td>${q === 0 ? '→ ' : ''}${q}</td><td>${setTxt(A.d[q + 'a'])}</td><td>${setTxt(A.d[q + 'b'])}</td></tr>`).join('')}</tbody></table>`;
-    const r = { html: `<p>Automate non déterministe (état initial 0). Construction des sous-ensembles :</p>${tbl}<p class="mgq">δ(${setTxt(S)}, ${x}) = ?</p><p class="mute">États du déterminisé déjà rencontrés : ${seen.join(' ; ')}</p>`, ...four(setTxt(ans), cands), txt: `δ(${setTxt(S)}, ${x}) avec ${[...Array(A.n).keys()].map(q => q + ' : a → ' + setTxt(A.d[q + 'a']) + ', b → ' + setTxt(A.d[q + 'b'])).join(' ; ')}`, why: `union des transitions par ${x} de chaque état de ${setTxt(S)}.` };
-    S = ans; steps++; if (!seen.includes(setTxt(ans))) seen.push(setTxt(ans));
-    return r;
-  }, 'L\'ensemble suivant est l\'union des transitions de chaque état de l\'ensemble courant.');
+/* Déterminisation : l'automate est dessiné (avec ε-transitions), on touche sur le schéma les états
+   atteints ; le déterminisé se construit au fur et à mesure, puis on désigne ses états finaux. */
+function nfaGen() {
+  for (let t = 0; t < 400; t++) {
+    const n = rnd(4, 5), d = {}, eps = {};
+    for (let q = 0; q < n; q++) { eps[q] = []; for (const x of 'ab') d[q + x] = []; }
+    const near = q => [...Array(n).keys()].filter(r => Math.abs(r - q) <= 2);
+    for (let q = 0; q < n; q++) for (const x of 'ab') { const k = Math.random() < .3 ? 0 : Math.random() < .75 ? 1 : 2; d[q + x] = shuffle(near(q)).slice(0, k).sort((u, v) => u - v); }
+    const ne = rnd(1, 3);
+    for (let i = 0; i < ne; i++) { const q = rnd(0, n - 1), r = AG.R.pick(near(q).filter(r => r !== q)); if (!eps[q].includes(r)) eps[q].push(r); }
+    const F = shuffle([...Array(n).keys()].slice(1)).slice(0, rnd(1, 2)).sort();
+    const A = { n, d, eps, F };
+    const D = dfaOf(A);
+    const epsUsed = D.tr.some(([S, x, T]) => setTxt(T) !== setTxt(mv(A, S, x))) || eclo(A, [0]).length > 1;
+    if (D.st.length >= 3 && D.st.length <= 6 && epsUsed && D.st.some(S => S.length >= 2)) return { A, D };
+  }
 }
+function eclo(A, S) { const o = new Set(S), st = [...S]; while (st.length) { const q = st.pop(); for (const r of A.eps[q]) if (!o.has(r)) { o.add(r); st.push(r); } } return [...o].sort((u, v) => u - v); }
+const mv = (A, S, x) => [...new Set(S.flatMap(q => A.d[q + x]))].sort((u, v) => u - v);
+function dfaOf(A) {
+  const s0 = eclo(A, [0]), st = [s0], tr = [];
+  for (let i = 0; i < st.length; i++) for (const x of 'ab') { const T = eclo(A, mv(A, st[i], x)); tr.push([st[i], x, T]); if (!st.some(S => setTxt(S) === setTxt(T))) st.push(T); }
+  return { st, tr };
+}
+function nfaSVG(A, cur, pick) {
+  const n = A.n, R = 19, gap = 84, X = q => 44 + q * gap, cy = 118, W = 88 + (n - 1) * gap, H = 236;
+  const lab = new Map();
+  const add = (a, b, l) => { const k = a + '>' + b; lab.set(k, lab.has(k) ? lab.get(k) + ',' + l : l); };
+  for (let q = 0; q < n; q++) { for (const x of 'ab') A.d[q + x].forEach(r => add(q, r, x)); A.eps[q].forEach(r => add(q, r, 'ε')); }
+  let e = '';
+  for (const [k, l] of lab) {
+    const [a, b] = k.split('>').map(Number), x1 = X(a), x2 = X(b);
+    let path, lx, ly;
+    if (a === b) { path = `M${x1 - 9} ${cy - R + 3}C${x1 - 30} ${cy - 66} ${x1 + 30} ${cy - 66} ${x1 + 9} ${cy - R + 3}`; lx = x1; ly = cy - 62; }
+    else if (b === a + 1 && !lab.has(b + '>' + a)) { path = `M${x1 + R} ${cy}L${x2 - R - 2} ${cy}`; lx = (x1 + x2) / 2; ly = cy - 9; }
+    else { const up = b > a, dd = Math.abs(b - a), h = 30 + 26 * dd, y0 = up ? cy - R + 4 : cy + R - 4, yc = up ? cy - h - 20 : cy + h + 20;
+      path = `M${x1 + (up ? 6 : -6)} ${y0}Q${(x1 + x2) / 2} ${yc} ${x2 + (up ? -6 : 6)} ${y0}`; lx = (x1 + x2) / 2; ly = up ? cy - h / 2 - 22 - (dd > 1 ? 8 : 0) : cy + h / 2 + 30 + (dd > 1 ? 8 : 0); }
+    e += `<path d="${path}" class="ed ${l.includes('ε') ? 'eps' : ''}" marker-end="url(#nfaA)"/><text x="${lx}" y="${ly}" class="el">${l}</text>`;
+  }
+  const v = [...Array(n).keys()].map(q => `<g class="nq ${cur.includes(q) ? 'cur' : ''} ${pick.has(q) ? 'pk' : ''}" data-q="${q}" tabindex="0" role="button" aria-label="État ${q}"><circle cx="${X(q)}" cy="${cy}" r="${R}"/>${A.F.includes(q) ? `<circle cx="${X(q)}" cy="${cy}" r="${R - 5}" class="fin"/>` : ''}<text x="${X(q)}" y="${cy + 6}">${q}</text></g>`).join('');
+  return `<svg class="nfa" viewBox="0 0 ${W} ${H}" role="img" aria-label="Automate non déterministe"><defs><marker id="nfaA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs><path d="M${X(0) - R - 26} ${cy}L${X(0) - R - 3} ${cy}" class="ed" marker-end="url(#nfaA)"/>${e}${v}</svg>`;
+}
+function dfaGame() {
+  box().innerHTML = head('dfa', `<div class="tfbar"><i id="mgT"></i></div><p class="mgq" id="mgQ"></p><div id="mgNfa" class="nfabox"></div><div class="row"><button class="btn" id="mgOk">Valider</button><button class="btn ghost" id="mgClr">Tout désélectionner</button></div><p class="nderr" id="mgSeq" aria-live="polite"></p><div id="mgDfa"></div>`);
+  const DUR = 180000, t0 = Date.now();
+  let score = 0, good = 0, bad = 0, autos = 0, over = false, tm = 0, M = null, step = null, pick = new Set(), known = [], rows = [], qi = 0, finals = false;
+  const info = () => $('mgInfo').textContent = `Score : ${score} · ${autos} automate${autos > 1 ? 's' : ''}`;
+  const name = S => { const i = known.findIndex(K => setTxt(K) === setTxt(S)); return i < 0 ? '?' : String.fromCharCode(65 + i); };
+  const msg = (t, ok) => { $('mgSeq').innerHTML = t; $('mgSeq').classList.toggle('ok', !!ok); };
+  function fresh() { M = nfaGen(); known = []; rows = []; qi = 0; finals = false; step = { kind: 'init' }; pick = new Set(); msg(''); draw(); }
+  function draw() {
+    const cur = step.kind === 'tr' ? step.S : [];
+    $('mgQ').innerHTML = step.kind === 'init' ? 'Touche les états de l\'ε-fermeture de l\'état initial 0 (l\'état A du déterminisé).'
+      : step.kind === 'tr' ? `État ${name(step.S)} = ${setTxt(step.S)} (cerclé en pointillés). Touche les états de δ(${name(step.S)}, <b>${step.x}</b>), ε-fermeture comprise. Rien de sélectionné = ∅.`
+      : 'Dernière étape : touche, dans le tableau, les états finaux du déterminisé.';
+    $('mgNfa').innerHTML = nfaSVG(M.A, cur, pick);
+    $('mgNfa').querySelectorAll('[data-q]').forEach(g => { const f = () => { if (over || step.kind === 'fin') return; const q = +g.dataset.q; pick.has(q) ? pick.delete(q) : pick.add(q); draw(); }; g.onclick = f; g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } }; });
+    const fin = step.kind === 'fin';
+    $('mgDfa').innerHTML = known.length ? `<h3>Déterminisé construit</h3><table class="mgtab dfa"><thead><tr><th>état</th><th>ensemble</th><th>a</th><th>b</th></tr></thead><tbody>${known.map((K, i) => {
+      const ta = rows.find(r => setTxt(r[0]) === setTxt(K) && r[1] === 'a'), tb = rows.find(r => setTxt(r[0]) === setTxt(K) && r[1] === 'b');
+      return `<tr ${fin ? `data-f="${i}" class="tap ${pick.has(i) ? 'pk' : ''}"` : ''}><td>${i === 0 ? '→ ' : ''}${String.fromCharCode(65 + i)}</td><td>${setTxt(K)}</td><td>${ta ? name(ta[2]) : '·'}</td><td>${tb ? name(tb[2]) : '·'}</td></tr>`; }).join('')}</tbody></table>` : '';
+    if (fin) $('mgDfa').querySelectorAll('[data-f]').forEach(r => r.onclick = () => { const i = +r.dataset.f; pick.has(i) ? pick.delete(i) : pick.add(i); draw(); });
+  }
+  function nextStep() {
+    pick = new Set();
+    const todo = [];
+    known.forEach(K => 'ab'.split('').forEach(x => { if (!rows.some(r => setTxt(r[0]) === setTxt(K) && r[1] === x)) todo.push([K, x]); }));
+    if (todo.length) step = { kind: 'tr', S: todo[0][0], x: todo[0][1] };
+    else step = { kind: 'fin' };
+    draw();
+  }
+  function ok() {
+    if (over) return;
+    if (step.kind === 'fin') {
+      const want = known.map((K, i) => K.some(q => M.A.F.includes(q)) ? i : -1).filter(i => i >= 0), got = [...pick].sort();
+      if (setTxt(want) === setTxt(got)) { score += 2 + 5; good++; autos++; AG.game.fx.burst($('mgNfa'), 24); AG.game.beep([[660, .06], [880, .06], [1175, .12]]); msg(`Juste : un ensemble est final dès qu'il contient un état final (${M.A.F.join(', ')}). Automate suivant !`, true); info(); setTimeout(() => { if (!over) fresh(); }, 1400); }
+      else { score = Math.max(0, score - 1); bad++; AG.game.beep([[160, .1]]); msg(`Pas tout à fait : les finaux sont ${want.map(i => String.fromCharCode(65 + i)).join(', ')} (ceux qui contiennent ${M.A.F.join(' ou ')}).`); info(); setTimeout(() => { if (!over) fresh(); }, 2600); }
+      return;
+    }
+    const want = step.kind === 'init' ? eclo(M.A, [0]) : eclo(M.A, mv(M.A, step.S, step.x)), got = [...pick].sort((u, v) => u - v), right = setTxt(want) === setTxt(got);
+    if (right) { score += 2; good++; AG.game.beep([[700 + Math.min(good, 12) * 30, .05]]); msg(`Juste : ${setTxt(want)}.`, true); }
+    else { score = Math.max(0, score - 1); bad++; AG.game.beep([[160, .1]]);
+      const m0 = step.kind === 'init' ? [0] : mv(M.A, step.S, step.x);
+      msg(`La bonne réponse était ${setTxt(want)} : ${step.kind === 'init' ? '' : `les transitions par ${step.x} mènent à ${setTxt(m0)}, `}puis on ajoute tout ce qu'on atteint par ε.`); }
+    if (step.kind === 'init') known.push(want); else { rows.push([step.S, step.x, want]); if (!known.some(K => setTxt(K) === setTxt(want))) known.push(want); }
+    info(); nextStep();
+  }
+  $('mgOk').onclick = ok;
+  $('mgClr').onclick = () => { pick = new Set(); draw(); };
+  const tick = () => { const left = DUR - (Date.now() - t0); $('mgT').style.width = Math.max(0, 100 * left / DUR) + '%'; $('mgT').parentNode.classList.toggle('low', left < 15000); if (left <= 0) finish(); else tm = setTimeout(tick, 100); };
+  function finish() { over = true; clearTimeout(tm); end('dfa', score, `<p>${autos} automate${autos > 1 ? 's' : ''} déterminisé${autos > 1 ? 's' : ''} en entier, ${good} bonne${good > 1 ? 's' : ''} réponse${good > 1 ? 's' : ''}, ${bad} erreur${bad > 1 ? 's' : ''}.</p>`); }
+  $('mgQuit').onclick = finish;
+  cur = { stop() { over = true; clearTimeout(tm); }, state: () => ({ M, step, known }) };
+  info(); fresh(); tick();
+}
+AG.nfa = { nfaGen, dfaOf, eclo };
 
 /* ---------- machine à pile ---------- */
 function stackGame() {
@@ -417,7 +530,7 @@ function proofGame(kind) {
   info(); next(); tick();
 }
 
-AG.mini = { menu, stop, start };
+AG.mini = { peek: () => cur, menu, stop, start };
 // quitter l'écran des mini-jeux arrête la partie en cours
 if (window.MutationObserver) new MutationObserver(() => { if (document.body.dataset.view !== 'mini') stop(); }).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
 }

@@ -256,7 +256,7 @@ AG.draw = function ({ n, themes, kind, weightStars, favorWrong, weak }) {
   for (const s of pool) (byTh[s.th] = byTh[s.th] || []).push(s);
   const ths = Object.keys(byTh);
   // poids d'un chapitre : ses étoiles, multipliées (option « points faibles ») par 1 + 3 × taux d'échec
-  const wt = th => (weightStars ? (AG.THEMES.find(t => t.id === th)?.stars || 1) : 1) * (weak ? 1 + 3 * (1 - AG.rate(th)) : 1);
+  const wt = th => (weightStars ? [1, 1, 2, 5][AG.THEMES.find(t => t.id === th)?.stars || 1] : 1) * (weak ? 1 + 3 * (1 - AG.rate(th)) : 1);
   const tot = ths.reduce((a, t) => a + wt(t), 0);
   // quotas par chapitre (plus forts restes)
   const raw = ths.map(t => ({ t, x: n * wt(t) / tot }));

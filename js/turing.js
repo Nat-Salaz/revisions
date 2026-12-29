@@ -233,7 +233,7 @@ const starTxt = n => '★'.repeat(n) + '☆'.repeat(3 - n);
 function win(id, n) {
   const old = P.st[id] || 0, nw = Math.max(0, n - old);
   if (n > old) { P.st[id] = n; save(); }
-  if (nw) AG.game.reward(15 * nw, 3 * nw, 'mini');
+  if (nw) AG.game.reward(15 * nw, 0, 'tm');
   if (n > 0) { AG.game.fx.confetti(n * 50); AG.game.fx.banner(n === 3 ? 'PARFAIT' : 'NIVEAU RÉUSSI', starTxt(n)); AG.game.beep([[523, .08], [659, .08], [784, .08], [1047, .2]]); }
   return nw;
 }
@@ -250,7 +250,7 @@ const scrollTop = () => { if (innerWidth < 700) box().scrollIntoView({ block: 's
 function menu() {
   stop();
   box().innerHTML = `<div class="qhead"><h2>Labo de Turing</h2><span class="tmtot">${total()} / ${ALL.length * 3} ★</span></div>
-    <p class="mute" style="margin-top:0">Machines de Turing, décidabilité et réductions, en niveaux. Pas de chrono : prends le temps de réfléchir. Chaque nouvelle étoile rapporte 15 XP et 3 pièces. Finir un niveau ouvre le suivant.</p>
+    <p class="mute" style="margin-top:0">Machines de Turing, décidabilité et réductions, en niveaux. Pas de chrono : prends le temps de réfléchir. Chaque nouvelle étoile rapporte 15 XP. Finir un niveau ouvre le suivant.</p>
     ${WORLDS.map(W => `<div class="tmworld"><h3><i>${W.icon}</i> ${esc(W.name)}</h3><p class="mute">${esc(W.d)}</p><div class="tmlv">${W.lv.map((l, i) => {
       const o = open(W, i), s = P.st[l.id] || 0;
       return `<button class="${s ? 'done' : ''}" data-lv="${l.id}" ${o ? '' : 'disabled'}><small>${i + 1}</small><b>${esc(l.name)}</b><span>${o ? starTxt(s) : 'verrouillé'}</span></button>`;
@@ -283,7 +283,7 @@ function round(id, name, gen, n = 8) {
   const finish = () => {
     const s = good >= n ? 3 : good >= n - 1 ? 2 : good >= n - 2 ? 1 : 0, nw = win(id, s);
     box().innerHTML = head(name) + `<div class="big">${good} / ${n}</div><p class="tmstars">${starTxt(s)}</p>
-      <p>${s ? `Niveau réussi${nw ? ` : +${15 * nw} XP, +${3 * nw} pièces.` : '.'}` : `Il faut au moins ${n - 2} bonnes réponses sur ${n} pour réussir le niveau.`} ${s < 3 ? `${n - 1} pour deux étoiles, ${n} pour trois.` : ''}</p>${endBtns(id, 'Rejouer')}`;
+      <p>${s ? `Niveau réussi${nw ? ` : +${15 * nw} XP.` : '.'}` : `Il faut au moins ${n - 2} bonnes réponses sur ${n} pour réussir le niveau.`} ${s < 3 ? `${n - 1} pour deux étoiles, ${n} pour trois.` : ''}</p>${endBtns(id, 'Rejouer')}`;
     wireQuit(); wireEnd(id, () => round(id, name, gen, n));
   };
   next();
@@ -358,7 +358,7 @@ function progLevel(L) {
       return;
     }
     const s = stars(L, M), nw = win(id, s);
-    $('tmRes').innerHTML = `<div class="expl ok"><b>Les ${res.length} entrées passent !</b> <span class="tmstars">${starTxt(s)}</span> ${nw ? `+${15 * nw} XP, +${3 * nw} pièces.` : ''}
+    $('tmRes').innerHTML = `<div class="expl ok"><b>Les ${res.length} entrées passent !</b> <span class="tmstars">${starTxt(s)}</span> ${nw ? `+${15 * nw} XP.` : ''}
       <p>${M.n} état${M.n > 1 ? 's' : ''}, ${nTr(M)} transition${nTr(M) > 1 ? 's' : ''}. ${s < 3 ? (M.n > L.s2 ? `Pour ★★, descends à ${L.s2} état${L.s2 > 1 ? 's' : ''}.` : `Pour ★★★, descends à ${L.t3} transitions.`) : 'Machine optimale (ou presque).'}</p></div>${endBtns(id, 'Continuer à optimiser')}`;
     wireEnd(id, () => $('tmRes').scrollIntoView({ block: 'start' }));
     $('tmAgain').onclick = () => { $('tmRes').innerHTML = ''; };
@@ -430,7 +430,7 @@ function satLevel() {
     const vs = [...new Set(F.flat().map(l => l.v))].sort();
     const s = err === 0 ? 3 : err <= 2 ? 2 : 1, nw = win(id, s);
     $('tmEnd').innerHTML = `<div class="expl ok"><b>Valuation lue sur le stable :</b> ${vs.map(v => `${v} = ${v in val ? (val[v] ? 'vrai' : 'faux') : 'au choix'}`).join(', ')}. Chaque clause a un littéral vrai : la formule est satisfaite. Inversement, une valuation qui satisfait la formule donne un stable (un littéral vrai par clause).
-      <p class="tmstars">${starTxt(s)}</p>${nw ? `<p>+${15 * nw} XP, +${3 * nw} pièces.</p>` : ''}</div>${endBtns(id, 'Autre formule')}`;
+      <p class="tmstars">${starTxt(s)}</p>${nw ? `<p>+${15 * nw} XP.</p>` : ''}</div>${endBtns(id, 'Autre formule')}`;
     wireEnd(id, satLevel);
   };
   draw();
@@ -448,7 +448,7 @@ function certLevel() {
   function color() {
     const n = 6, pos = circ(n), col = R.shuffle([0, 1, 2, 0, 1, 2]), E = [];
     for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) if (col[a] !== col[b] && (b === a + 1 || Math.random() < .6)) E.push([a, b]);
-    const c = Array(n).fill(-1), PAL = ['#ff4f6b', '#36c26a', '#3d8bff'];
+    const c = Array(n).fill(-1), PAL = ['#ca7c89', '#5f9a75', '#7193c5'];
     const draw = () => {
       box().innerHTML = bar('Colorie les sommets avec 3 couleurs, sans arête entre deux sommets de même couleur. Touche un sommet pour changer sa couleur.') +
         `<svg class="sat cert" viewBox="0 0 220 200">${E.map(([a, b]) => `<line x1="${pos[a][0]}" y1="${pos[a][1]}" x2="${pos[b][0]}" y2="${pos[b][1]}" class="${c[a] >= 0 && c[a] === c[b] ? 'clash' : 'tri'}"/>`).join('')}${pos.map(([x, y], i) => `<g class="v" data-v="${i}"><circle cx="${x}" cy="${y}" r="16" style="${c[i] >= 0 ? `fill:${PAL[c[i]]}` : ''}"/><text x="${x}" y="${y + 6}">${String.fromCharCode(65 + i)}</text></g>`).join('')}</svg>
@@ -501,7 +501,7 @@ function certLevel() {
   function finish() {
     const s = err === 0 ? 3 : err <= 2 ? 2 : 1, nw = win(id, s);
     box().innerHTML = head('Certificats NP') + `<div class="big">${err} erreur${err > 1 ? 's' : ''}</div><p class="tmstars">${starTxt(s)}</p>
-      <p>Trouver un certificat peut être difficile ; le vérifier est facile. C'est toute la différence entre NP (vérifier) et P (trouver). ${nw ? `+${15 * nw} XP, +${3 * nw} pièces.` : ''}</p>${endBtns(id, 'Rejouer')}`;
+      <p>Trouver un certificat peut être difficile ; le vérifier est facile. C'est toute la différence entre NP (vérifier) et P (trouver). ${nw ? `+${15 * nw} XP.` : ''}</p>${endBtns(id, 'Rejouer')}`;
     wireQuit(); wireEnd(id, certLevel);
   }
   nextP();
