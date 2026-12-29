@@ -415,7 +415,7 @@ AG.game = {
       }).join('')}</div>` : '';
     return `${ava}${ward}<div class="kpis">${cells.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>
       <div class="badges">${BADGES.map(([id, name, desc]) => `<div class="bd ${st.badges[id] ? 'on' : ''}"><b>${esc(name)}</b><span>${esc(desc)}</span></div>`).join('')}</div>
-      <p class="mute" style="font-size:15px;margin-top:10px">XP par bonne réponse : 10 par étoile du chapitre, +5 pour un exercice, multipliée par le combo (×1,5 dès 3 d'affilée, ×2 dès 5, ×4 en fièvre dès 10), par le bonus de vitesse (×1,5 « Parfait », ×1,2 « Rapide ») et divisée par 2 si l'indice a été ouvert. Chaque bonne réponse rapporte aussi une pièce.</p>`;
+      <p class="mute" style="font-size:16.5px;margin-top:10px">XP par bonne réponse : 10 par étoile du chapitre, +5 pour un exercice, multipliée par le combo (×1,5 dès 3 d'affilée, ×2 dès 5, ×4 en fièvre dès 10), par le bonus de vitesse (×1,5 « Parfait », ×1,2 « Rapide ») et divisée par 2 si l'indice a été ouvert. Chaque bonne réponse rapporte aussi une pièce.</p>`;
   },
   reset() { Object.keys(st).forEach(k => delete st[k]); Object.assign(st, JSON.parse(JSON.stringify(G0))); save(); this.hud(); },
 };

@@ -4,13 +4,41 @@ window.AG = window.AG || {};
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 AG.esc = esc;
 
+/* formules au fil du texte : une suite de mots courts contenant au moins un symbole mathématique
+   passe dans la police mathématique (le reste du texte garde la police pixel) */
+const MSYM = /[Α-Ωα-ω∧∨¬→←↔⇒⇐⇔⟺↦⊢⊨⊤⊥∀∃∈∉⊆⊂⊇∪∩∖∅≤≥≠≡≈⟨⟩⟦⟧⟪⟫Σσεδφψαβγπρθλμωτχ∑∏√∞⁰¹²³⁴⁵⁶⁷⁸⁹ⁿ⁺⁻₀₁₂₃₄₅₆₇₈₉ₚᵢℓ′×÷±⌊⌋⌈⌉Θ𝒫Ḡ□]/;
+const MSHORT = /^[\wΑ-Ωα-ω()[\]{},.;:'′|=+\-*\/<>&#!?^]{1,5}$/;
+const MWORD = /^(de|la|le|les|et|ou|si|un|une|est|en|à|du|des|au|aux|on|ne|pas|il|elle|que|qui|par|sur|son|sa|ses|car|ce|ces|mais|donc|or|ni|sont|avec|pour|dans|vrai|faux|alors|sinon|tout|toute)$/i;
+const MFUN = /^(log|max|min|mod|exp|sup|inf|det|pgcd|gcd|len|deg)$/;
+function mathWrap(t) {
+  return t.split('\n').map(line => {
+    const tk = line.split(' '), out = [];
+    let i = 0;
+    while (i < tk.length) {
+      const ok = w => { if (!w || w.includes('**')) return false; const c = w.replace(/[.,;:?!]+$/, ''); if (MWORD.test(c) || /^[a-zà-ÿ]{3,}$/.test(c) && !MFUN.test(c)) return false; return MSYM.test(w) || MSHORT.test(w); };
+      if (MSYM.test(tk[i]) && !tk[i].includes('**')) {
+        let a = i, b = i;
+        while (a > 0 && ok(tk[a - 1])) a--;
+        while (b + 1 < tk.length && ok(tk[b + 1])) b++;
+        const punct = w => /^[:;,.?!]+$/.test(w);
+        while (a < i && punct(tk[a])) a++;
+        while (b > i && punct(tk[b])) b--;
+        out.splice(out.length - (i - a), i - a);
+        out.push('<span class="math">' + tk.slice(a, b + 1).join(' ') + '</span>');
+        i = b + 1;
+      } else { out.push(tk[i]); i++; }
+    }
+    return out.join(' ');
+  }).join('\n');
+}
+
 /* ```bloc``` → <pre>, `code` → <code>, **gras**, retours à la ligne. */
 AG.fmt = function (s) {
   s = String(s ?? '').replace(/~~~/g, '```');
   const parts = s.split('```');
   return parts.map((p, i) => {
     if (i % 2) return '<pre><code>' + esc(p.replace(/^\n/, '').replace(/\n$/, '')) + '</code></pre>';
-    return esc(p).split('`').map((t, j) => j % 2 ? '<code>' + t + '</code>' : t.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>')).join('');
+    return esc(p).split('`').map((t, j) => j % 2 ? '<code>' + t + '</code>' : mathWrap(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>')).join('');
   }).join('');
 };
 
@@ -135,12 +163,12 @@ function pts(s) {
   }
   if (s.q) b += `<path d="M${X(s.q.x) - 8},${Y(s.q.y) - 8}L${X(s.q.x) + 8},${Y(s.q.y) + 8}M${X(s.q.x) + 8},${Y(s.q.y) - 8}L${X(s.q.x) - 8},${Y(s.q.y) + 8}" stroke="currentColor" stroke-width="3"/>` + txt(X(s.q.x) + 14, Y(s.q.y) - 12, s.q.l || '?', 'font-size="13" font-weight="700"');
   let leg = '';
-  if (s.legend) leg = `<div class="mute" style="font-size:15px;width:100%;text-align:center">${esc(s.legend)}</div>`;
+  if (s.legend) leg = `<div class="mute" style="font-size:16.5px;width:100%;text-align:center">${esc(s.legend)}</div>`;
   return svg(W, H, b) + leg;
 }
 
 function table(s) {
-  return `<div class="scroll"><table>${s.cap ? `<caption class="mute" style="font-size:15px">${esc(s.cap)}</caption>` : ''}${s.head ? '<tr>' + s.head.map(h => `<th>${esc(h)}</th>`).join('') + '</tr>' : ''}${s.rows.map(r => '<tr>' + r.map(c => `<td>${esc(c)}</td>`).join('') + '</tr>').join('')}</table></div>`;
+  return `<div class="scroll"><table>${s.cap ? `<caption class="mute" style="font-size:16.5px">${esc(s.cap)}</caption>` : ''}${s.head ? '<tr>' + s.head.map(h => `<th>${esc(h)}</th>`).join('') + '</tr>' : ''}${s.rows.map(r => '<tr>' + r.map(c => `<td>${esc(c)}</td>`).join('') + '</tr>').join('')}</table></div>`;
 }
 function arr(s) {
   const n = s.v.length, C = 40, W = n * C + 2, H = s.idx === false ? 44 : 62;
@@ -149,7 +177,7 @@ function arr(s) {
     b += `<rect x="${1 + i * C}" y="1" width="${C}" height="40" fill="${s.h && s.h.includes(i) ? 'var(--hi)' : 'var(--card)'}" stroke="currentColor" stroke-width="1.4"/>` + txt(1 + i * C + C / 2, 21, v, s.h && s.h.includes(i) ? 'style="fill:var(--hiink)"' : '');
     if (s.idx !== false) b += txt(1 + i * C + C / 2, 52, i + (s.base || 0), 'font-size="11" style="fill:var(--mute)"');
   });
-  return (s.cap ? `<div class="mute" style="font-size:15px;width:100%;text-align:center">${esc(s.cap)}</div>` : '') + svg(W, H, b);
+  return (s.cap ? `<div class="mute" style="font-size:16.5px;width:100%;text-align:center">${esc(s.cap)}</div>` : '') + svg(W, H, b);
 }
 
 AG.schema = function (s) {

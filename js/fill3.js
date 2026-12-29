@@ -329,7 +329,7 @@ G('archi', 'c2', () => {
   const mx = x === -128 ? 127 : -x;
   const b2 = ((mx + 256) % 256).toString(2).padStart(8, '0');
   return { t: 'diag', q: 'Complète les représentations en complément à 2 sur 8 bits.',
-    d: () => svg(460, 90, row(10, 10, [String(x), S(0)], 120, 30, ['m', 'hl']) + row(10, 50, [String(mx), S(1)], 120, 30, ['m', 'hl']) + T(380, 30, '← poids fort = −128', 'm', 'start')),
+    d: () => svg(460, 90, row(10, 10, [String(x), S(0)], 120, 30, ['m', 'hl']) + row(10, 50, [String(mx), S(1)], 120, 30, ['m', 'hl']) + T(256, 30, '← poids fort = −128', 'm', 'start')),
     blanks: [[bits, pad(bits, lures)], [b2, pad(b2, [flip(b2), (Math.abs(mx) % 256).toString(2).padStart(8, '0'), (b2[0] === '1' ? '0' : '1') + b2.slice(1)])]],
     e: `Un entier positif s'écrit en binaire ; pour un négatif, on prend x + 256. ${x} → ${bits}, ${mx} → ${b2}. Pour obtenir −x, on inverse les bits et on ajoute 1.` };
 }, { n: 30 });

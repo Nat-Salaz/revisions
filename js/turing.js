@@ -391,7 +391,7 @@ function satLevel() {
     const ed = [...edges].map(k => { const [a, b] = k.split('-').map(Number); return `<path d="${curve(a, b)}" class="cf"/>`; }).join('');
     const vs = pos.map(([x, y], i) => { const l = F[Math.floor(i / 3)][i % 3]; return `<g class="v ${pick === i ? 'pk' : ''} ${sel.has(i) ? 'sel' : ''}" data-v="${i}"><circle cx="${x}" cy="${y}" r="19"/><text x="${x}" y="${y + 6}">${lit(l)}</text></g>`; }).join('');
     box().innerHTML = head('3-SAT vers Stable', `Erreurs : ${err}`) + `
-      <p>Formule : <b class="mono">${F.map(c => '(' + c.map(lit).join(' ∨ ') + ')').join(' ∧ ')}</b></p>
+      <p>Formule : <b class="math">${F.map(c => '(' + c.map(lit).join(' ∨ ') + ')').join(' ∧ ')}</b></p>
       <p class="mute">${phase === 0 ? 'Étape 1 : chaque clause donne un triangle (déjà tracé). Ajoute les arêtes de conflit : touche deux sommets pour relier (ou délier) deux littéraux. Puis « Vérifier ».' : phase === 1 ? `Étape 2 : trouve un stable de taille k = ${F.length} (un sommet par triangle, aucune arête entre eux). Touche les sommets pour les choisir.` : 'Construction terminée.'}</p>
       <svg class="sat" viewBox="0 0 400 ${phase ? 200 : 200}" role="img" aria-label="Graphe de la réduction">${tri}${ed}${vs}</svg>
       <p id="tmMsg" class="${msg.startsWith('✓') ? 'ok' : 'nderr'}">${msg}</p>

@@ -187,7 +187,7 @@ function lvSat3() {
       return null;
     };
     const draw = () => {
-      box().innerHTML = head(name, info()) + `<p>Clause à transformer (${m} littéraux) :</p><p class="mgq">(${L.map(lt).join(' ∨ ')})</p>
+      box().innerHTML = head(name, info()) + `<p>Clause à transformer (${m} littéraux) :</p><p class="mgq math">(${L.map(lt).join(' ∨ ')})</p>
         <p class="rdstep">Écris ${m - 2} clauses de 3 littéraux, avec les variables fraîches ${[...Array(m - 3).keys()].map(j => 'y' + sub(j + 1)).join(', ')}. La formule obtenue doit être satisfiable (en choisissant bien les y) exactement quand la clause d'origine est vraie.</p>
         <div class="rdcls">${slots.map((c, ci) => `<div class="rdcl">${ci ? '<i>∧</i>' : '<i></i>'}(${c.map((v, si) => `<select data-c="${ci}" data-s="${si}" aria-label="Clause ${ci + 1}, littéral ${si + 1}" ${done ? 'disabled' : ''}><option value="">…</option>${vals.map(([k, t]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`).join(' ∨ ')})</div>`).join('')}</div>
         ${tries >= 2 && !done ? `<p class="mute">Indice : (ℓ${sub(1)} ∨ ℓ${sub(2)} ∨ y${sub(1)}) ∧ (¬y${sub(1)} ∨ ℓ${sub(3)} ∨ y${sub(2)}) ∧ … ∧ (¬y${sub(m - 3)} ∨ ℓ${sub(m - 1)} ∨ ℓ${sub(m)}).</p>` : ''}
@@ -218,7 +218,7 @@ function lvSat3() {
       why: 'Les quatre combinaisons de signes de z, z′ : pour toute valeur de z et z′, une des clauses a ses deux littéraux frais faux, et impose ℓ. Les autres propositions se satisfont sans ℓ (par exemple avec z ≠ z′ pour la dernière).' };
     const opts = R.shuffle([Q.good, ...Q.bad]); let msg = '', ok = false, done = false;
     const draw = () => {
-      box().innerHTML = head(name, info()) + `<p>Les clauses trop courtes doivent aussi avoir exactement 3 littéraux, sans changer la satisfiabilité. Par quoi remplacer</p><p class="mgq">${Q.c}</p><p class="mute">z et z′ sont des variables fraîches.</p>${optsH(opts)}${msgP(msg, ok)}${done ? '<div class="row"><button class="btn" id="rdGo">Continuer</button></div>' : ''}`;
+      box().innerHTML = head(name, info()) + `<p>Les clauses trop courtes doivent aussi avoir exactement 3 littéraux, sans changer la satisfiabilité. Par quoi remplacer</p><p class="mgq math">${Q.c}</p><p class="mute">z et z′ sont des variables fraîches.</p>${optsH(opts)}${msgP(msg, ok)}${done ? '<div class="row"><button class="btn" id="rdGo">Continuer</button></div>' : ''}`;
       wireQuit();
       if (!done) onOpts(i => { if (opts[i] === Q.good) { done = true; ok = true; msg = '✓ ' + Q.why; beepOk(); } else { err++; ok = false; msg = 'Non : cherche une valeur des variables fraîches qui satisfait cette proposition alors que la clause d\'origine est fausse.'; beepKo(); } draw(); });
       else { box().querySelectorAll('[data-o]').forEach(b => { b.disabled = true; if (opts[+b.dataset.o] === Q.good) b.classList.add('ok'); }); $('rdGo').onclick = next; }
@@ -301,7 +301,7 @@ function lvSubset() {
       : ph === 1 ? '<b>Étape 2.</b> Quelle cible T faut-il viser, chiffre par chiffre ?'
       : ph === 2 ? '<b>Étape 3.</b> Trouve un sous-ensemble de somme T : touche les noms des lignes à prendre. Il correspond à une valuation qui satisfait la formule.' : '';
     const S = sums();
-    box().innerHTML = head(name, `Erreurs : ${err}`) + `<p>Formule : <b class="mono">${Cl.map(c => '(' + c.map(lt).join(' ∨ ') + ')').join(' ∧ ')}</b> avec C₁, C₂, C₃ ses trois clauses.</p>
+    box().innerHTML = head(name, `Erreurs : ${err}`) + `<p>Formule : <b class="math">${Cl.map(c => '(' + c.map(lt).join(' ∨ ') + ')').join(' ∧ ')}</b> avec C₁, C₂, C₃ ses trois clauses.</p>
       <p class="mute">Chaque ligne est un nombre écrit en base 10. Une colonne ne dépasse jamais 5, donc pas de retenue : on additionne colonne par colonne.</p>
       <div class="rdtab" style="--k:${cols.length}"><span></span>${cols.map(c => `<span class="th">${c}</span>`).join('')}
       ${rows.map((rw, i) => `${ph === 2 || ph === 3 ? `<button class="rdrow${chosen.has(i) ? ' on' : ''}" data-r="${i}" ${ph === 3 ? 'disabled' : ''}>${rw.t}</button>` : `<span class="th">${rw.t}</span>`}${U[i].map((d, j) => j >= 3 && rw.c === undefined && ph === 0 ? `<button data-u="${i},${j}" class="${wrong.has(i + ',' + j) ? 'ko' : ''}">${d}</button>` : `<span class="${chosen.has(i) ? 'on' : ''}">${d}</span>`).join('')}`).join('')}
@@ -366,7 +366,7 @@ function lvHalt() {
     const [Pt, pred] = list[k]; let pre = '', fin = '', rel = '', ph = 0, msg = '', ok = false, cOpts = R.shuffle(CONC.map((t, i) => i)), want = 0;
     const sel = (key, vals, cur) => `<select id="rd${key}" ${ph ? 'disabled' : ''}><option value="">…</option>${vals.map((v, i) => `<option value="${i}" ${String(i) === cur ? 'selected' : ''}>${v}</option>`).join('')}</select>`;
     const draw = () => {
-      box().innerHTML = head(name, `Problème ${k + 1} / ${list.length} · erreurs : ${err}`) + `<p>Montre que <b class="mono">P = ${esc(Pt)}</b> est indécidable par réduction depuis l'arrêt H = { ⟨M, w⟩ | M s'arrête sur w }.</p>
+      box().innerHTML = head(name, `Problème ${k + 1} / ${list.length} · erreurs : ${err}`) + `<p>Montre que <b class="math">P = ${esc(Pt)}</b> est indécidable par réduction depuis l'arrêt H = { ⟨M, w⟩ | M s'arrête sur w }.</p>
         <p class="rdstep">${ph === 0 ? 'À ⟨M, w⟩, on associe le code d\'une machine M\'. On ne lance pas M\' : on écrit son code. Choisis ses instructions pour que L(M\') change d\'appartenance à P selon que M s\'arrête ou non sur w.' : '<b>Dernière étape.</b> Qu\'est-ce que cette réduction prouve exactement ?'}</p>
         <div class="rdm"><b>M' sur l'entrée x :</b><div>1. ${sel('Pre', PRE, pre)}</div><div>2. simuler M sur w</div><div>3. si la simulation se termine : ${sel('Fin', FIN, fin)}</div><div><b>Alors</b> ⟨M, w⟩ ∈ H ⟺ ${sel('Rel', ['⟨M′⟩ ∈ P', '⟨M′⟩ ∉ P'], rel)}</div></div>
         ${ph === 1 ? optsH(cOpts.map(i => CONC[i])) : ''}${msgP(msg, ok)}
