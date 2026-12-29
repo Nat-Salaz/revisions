@@ -499,7 +499,7 @@ function hintHTML(q, after) {
   const fs = hintFiches(q, after);
   // jusqu'à 3 fiches : affichées en entier ; au-delà, toutes repliées, titres visibles, pour n'en mettre aucune en avant
   if (q.fisChap && !after) parts.push(`<b>Cours</b> : les fiches du chapitre, à ouvrir selon les réponses qui te font hésiter :` + fs.map(f => `<details style="margin-top:6px"><summary><b>${esc(f.t)}</b></summary><div style="margin-top:4px">${AG.fmt(f.c)}</div></details>`).join(''));
-  else if (fs.length <= 3) fs.forEach(f => parts.push(`<b>Cours : ${esc(f.t)}</b><div style="margin-top:4px">${AG.fmt(f.c)}</div>`));
+  else if (fs.length <= 3) fs.forEach(f => parts.push(`<b>Cours : ${esc(f.t)}</b><div style="margin-top:4px">${AG.fmt(f.c)}</div>${after && f.x ? `<details style="margin-top:6px"><summary><b>Parenthèse de cours</b> (le cours en détail)</summary><div style="margin-top:4px">${AG.fmt(f.x)}</div></details>` : ''}`));
   else parts.push(`<b>Cours</b> (${fs.length} fiches liées à l'énoncé et aux réponses) :` + fs.map(f => `<details style="margin-top:6px"><summary><b>${esc(f.t)}</b></summary><div style="margin-top:4px">${AG.fmt(f.c)}</div></details>`).join(''));
   return parts.join(sep);
 }
@@ -645,13 +645,13 @@ function lib() {
   $('libchips').innerHTML = AG.THEMES.map(t => `<button class="${!q && t.id === libTh ? 'on' : ''}" data-th="${t.id}">${esc(t.name)} <small>(${(AG.FI[t.id] || []).length})</small></button>`).join('');
   $('libchips').querySelectorAll('button').forEach(b => b.onclick = () => { libTh = b.dataset.th; $('libq').value = ''; lib(); });
   const mark = h => { if (!q) return h; const words = q.split(/\s+/).filter(w => w.length > 1); return h.replace(/>([^<]+)</g, (m, txt) => '>' + txt.replace(/[^\s]+/g, w => words.some(x => fold(w).includes(x)) ? `<mark>${w}</mark>` : w) + '<'); };
-  const ficheHTML = (f, th, open) => `<details class="libf" ${open ? 'open' : ''}><summary>${q ? esc(AG.thName(th)) + ' · ' : ''}${mark('<span>' + esc(f.t) + '</span>')}</summary><div>${mark('<span>' + AG.fmt(f.c) + '</span>')}</div></details>`;
+  const ficheHTML = (f, th, open) => `<details class="libf" ${open ? 'open' : ''}><summary>${q ? esc(AG.thName(th)) + ' · ' : ''}${mark('<span>' + esc(f.t) + '</span>')}${f.x ? '<span class="plus">+ cours détaillé</span>' : ''}</summary><div>${f.x ? '<b class="ess">L\'essentiel</b>' : ''}${mark('<span>' + AG.fmt(f.c) + '</span>')}${f.x ? `<div class="paren"><b class="parh">Parenthèse de cours</b>${mark('<span>' + AG.fmt(f.x) + '</span>')}</div>` : ''}</div></details>`;
   const illHTML = i => { let d = ''; try { d = i.d(); } catch (e) {} return `<figure class="illus"><figcaption><b>${esc(i.t)}</b></figcaption>${d}<p>${esc(i.cap)}</p></figure>`; };
   let out = '';
   if (q) {
     const words = q.split(/\s+/).filter(Boolean);
     const hit = txt => words.every(w => fold(txt).includes(w));
-    const fs = AG.THEMES.flatMap(t => (AG.FI[t.id] || []).filter(f => hit(f.t + ' ' + f.c + ' ' + f.m.join(' '))).map(f => ficheHTML(f, t.id, true)));
+    const fs = AG.THEMES.flatMap(t => (AG.FI[t.id] || []).filter(f => hit(f.t + ' ' + f.c + ' ' + (f.x || '') + ' ' + f.m.join(' '))).map(f => ficheHTML(f, t.id, true)));
     const il = AG.ILLUS.filter(i => hit(i.t + ' ' + i.cap));
     out = `<div class="card"><h3 style="margin-top:0">${fs.length} fiche${fs.length > 1 ? 's' : ''} trouvée${fs.length > 1 ? 's' : ''}</h3><div class="libgrid">${fs.join('') || '<p class="mute">Aucune fiche ne contient ces mots.</p>'}</div></div>`
       + (il.length ? `<div class="card"><h3 style="margin-top:0">Illustrations</h3><div class="libill">${il.map(illHTML).join('')}</div></div>` : '');

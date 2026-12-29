@@ -100,6 +100,8 @@ AG.gen = function (th, id, fn, opt = {}) {
 /* Fiches de cours pour le bouton « Indice / cours » */
 AG.FI = {};
 AG.fiches = function (th, list) { (AG.FI[th] = AG.FI[th] || []).push(...list); };
+// parenthèses de cours : complète la fiche de même titre (champ x), ou en crée une si m et c sont donnés
+AG.cours = function (th, list) { list.forEach(o => { const f = (AG.FI[th] || []).find(f => f.t === o.t); if (f) f.x = o.x; else if (o.c) AG.fiches(th, [o]); else console.warn('fiche introuvable', th, o.t); }); };
 const RX = {};
 // un mot-clé alphabétique doit commencer un mot (« pli » ne doit pas trouver « applique ») ; les symboles sont cherchés tels quels
 function hit(txt, m) {

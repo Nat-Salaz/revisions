@@ -243,6 +243,7 @@ svg.ill .slot{font-weight:400}svg.ill .slot.emp{fill:var(--mute)}svg.ill .slot.s
 .libchips{display:flex;flex-wrap:wrap;gap:6px}.libchips button{font:inherit;font-size:16.5px;padding:4px 8px;background:var(--card2);color:var(--ink);border:2px solid var(--line);cursor:pointer}.libchips button.on{border-color:var(--acc);background:var(--accbg)}
 @media(max-width:600px){.libchips{gap:4px}.libchips button{font-size:13.5px;padding:3px 6px}}
 .libf{border:2px solid var(--line);background:var(--card)}.libf summary{cursor:pointer;padding:8px 10px;font-size:16.5px;color:var(--acc2)}.libf>div{padding:0 12px 12px;font-size:16.5px;line-height:1.5}
+.libf .paren{margin-top:10px;padding:10px 12px;background:var(--card2);border-left:4px solid var(--acc2);line-height:1.55}.libf .parh{display:block;margin-bottom:6px;color:var(--acc2);letter-spacing:.04em}.libf summary .plus{margin-left:8px;font-size:.85em;color:var(--acc);white-space:nowrap}.libf .ess{display:block;margin-bottom:4px;color:var(--acc)}
 .libf mark{background:#efc63e;color:#282828}.libgrid{display:grid;gap:8px}.libill{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
 /* illustrations explicatives */
 .illus{margin:0;padding:10px 12px;background:var(--card2);display:grid;gap:6px}
@@ -825,6 +826,7 @@ svg.nfa .nq text{font-size:19px}
 <script src="data/bdd.js"></script>
 <script src="data/genie.js"></script>
 <script src="data/fiches.js"></script>
+<script src="data/cours.js"></script>
 <script src="data/exo1.js"></script>
 <script src="data/exo2.js"></script>
 <script src="data/exo3.js"></script>
@@ -850,7 +852,7 @@ svg.nfa .nq text{font-size:19px}
 <script src="js/turing.js"></script>
 <script src="js/reduc.js"></script>
 <script>/* numéro de version affiché sur l'écran titre et l'accueil : à augmenter à chaque mise à jour */
-AG.VERSION = 'v2.2 · 29/12/2026';
+AG.VERSION = 'v2.3 · 29/12/2026';
 document.querySelectorAll('.ver').forEach(e => e.textContent = AG.VERSION);</script>
 <script>
 /* appli installable hors ligne : seulement quand la page est servie seule en https (pas dans un cadre) */
