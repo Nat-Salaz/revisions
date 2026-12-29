@@ -507,6 +507,7 @@ html.calm .tile{transition:none}
 /* ---------- formules, transitions, automates : police mathématique ---------- */
 .math,.tmcfg,.tmtbl,.tmtbl>*,.rdcls,.rdcl select,.nds,.ndtree,.ndsel select,svg .svgtxt,svg.nfa text,svg.ill text,.mgraph text,.mgcirc text{font-family:var(--math)!important}
 svg.nfa .nq text{font-size:19px}
+.ver{margin:0;font:16.5px var(--pix);letter-spacing:.06em}.tver{position:absolute;z-index:2;right:12px;bottom:8px;color:#fbd0ed;text-shadow:2px 2px 0 #282828;pointer-events:none}.hubver{grid-column:1/-1;text-align:right;color:var(--mute)}
 .fill select{max-width:calc(100% - 30px);text-overflow:ellipsis}
 .math{font-size:1.2em}.mgq.math{font-size:22px}.tmcfg{font-size:1.1em}.tmtbl{font-size:18px}.rdcls,.rdcl select{font-size:18px}.nds{font-size:17px}
 @media(max-width:600px){.mgq.math{font-size:19px}.tmtbl{font-size:16px}.rdcls,.rdcl select{font-size:16px}}
@@ -581,6 +582,7 @@ svg.nfa .nq text{font-size:19px}
    <div class="row" style="justify-content:center"><button class="btn" id="tquitBack">Revenir au menu</button></div>
   </div></div>
  </div>
+ <p class="ver tver"></p>
 </section>
 <section id="v-hub" class="grid two">
  <div class="card wide2" id="hubresume"></div>
@@ -610,6 +612,7 @@ svg.nfa .nq text{font-size:19px}
   <h2>Quêtes du jour</h2>
   <div id="hubquests"></div>
  </div>
+ <p class="ver hubver"></p>
 </section>
 <section id="v-home" class="hidden grid two">
  <div class="card">
@@ -846,6 +849,9 @@ svg.nfa .nq text{font-size:19px}
 <script src="js/mini.js"></script>
 <script src="js/turing.js"></script>
 <script src="js/reduc.js"></script>
+<script>/* numéro de version affiché sur l'écran titre et l'accueil : à augmenter à chaque mise à jour */
+AG.VERSION = 'v2.1 · 29/12/2026';
+document.querySelectorAll('.ver').forEach(e => e.textContent = AG.VERSION);</script>
 <script>
 /* appli installable hors ligne : seulement quand la page est servie seule en https (pas dans un cadre) */
 try { if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && window.top === window) {
